@@ -1,0 +1,42 @@
+# Ignore documentation files - these should be manually formatted
+*.md
+README.md
+CHANGELOG.md
+.github/
+
+# Generated build outputs
+dist/
+build/
+.next/
+
+# Test coverage
+coverage/
+
+# Dependencies
+node_modules/
+
+# Yalc local package management
+.yalc/
+yalc.lock
+
+# Environment files
+.env*
+
+# Log files
+*.log
+logs/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*~
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Package lock files
+package-lock.json

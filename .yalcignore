@@ -1,0 +1,12 @@
+# Files to ignore when publishing with yalc
+node_modules/
+.git/
+.vscode/
+dist/
+*.log
+.DS_Store
+.env*
+coverage/
+.nyc_output/
+test-results/
+*.tgz

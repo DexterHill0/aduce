@@ -1,0 +1,22 @@
+[tools]
+node = ["26.5.0"]
+pnpm = ["11.10.0"]
+
+[hooks]
+enter = { task = "configure" }
+
+[tasks.configure]
+hide = true
+run = """
+git config commit.template .gitmessage
+"""
+
+[tasks."build:aduce"]
+dir = "packages/aduce"
+run = "pnpm run build"
+
+[tasks."typecheck"]
+run = "pnpm -r run typecheck"
+
+[tasks."lint"]
+run = "eslint ."

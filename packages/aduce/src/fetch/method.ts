@@ -7,3 +7,5 @@ export const HttpMethod = {
   Head: 'HEAD',
   Options: 'OPTIONS',
 } as const;
+
+export type HttpMethods = (typeof HttpMethod)[keyof typeof HttpMethod];

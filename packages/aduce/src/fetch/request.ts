@@ -2,7 +2,7 @@ import { findCodecForMime, getMimeType } from '@/codecs/match';
 import type { AnyCodec, CodecSerializeContext } from '@/codecs/types';
 import { BODYLESS_STATUS, DEFAULT_CONTENT_TYPE, HttpHeader } from '@/constants';
 import type { ErrorContext, RequestContext } from '@/fetch/context';
-import type { AduceOptions, HttpMethods } from '@/fetch/options';
+import type { AduceOptions } from '@/fetch/options';
 import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from '@/plugins/types';
 import { defaultParamsSerializer } from '@/serializers/params';
 import { defaultQuerySerializer } from '@/serializers/query';
@@ -10,7 +10,7 @@ import type { StandardSchemaV1 } from '@/standard-schema';
 
 import { AduceError, AduceErrorKind, normalizeError, toAduceError } from './errors';
 import { mergeHeaders } from './headers';
-import { HttpMethod } from './method';
+import { HttpMethod, type HttpMethods } from './method';
 import { buildURL } from './url';
 import { initializePlugins, type InitializedHooks, type MergedHook } from '../plugins/registry';
 
@@ -90,9 +90,6 @@ const buildRequestBody = async (
   }
 
   try {
-    // `contentType` is what the body type was inferred from, so it takes precedence over a
-    // content-type set by hand in `headers`. Without that the compile-time codec and the runtime
-    // codec could differ, which is the whole thing this is meant to rule out.
     if (contentType) {
       headers.set(HttpHeader.ContentType, contentType);
     }
@@ -321,7 +318,7 @@ export const executeRequest = async <TRes = unknown>(
   const controller = new AbortController();
   const signal = initializedOptions.signal ?? controller.signal;
   const method = resolveMethod(initializedOptions);
-  const headers = new Headers(mergeHeaders(initializedOptions.headers));
+  const headers = mergeHeaders(initializedOptions.headers);
   const codecs = initializedOptions.codecs ?? [];
 
   if (!initializedOptions.schema?.response) {

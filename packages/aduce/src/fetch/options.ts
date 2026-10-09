@@ -1,19 +1,27 @@
 import type { InferBodyFromSchema, InferRequestBody } from '@/codecs/resolve';
 import type { AnyCodec } from '@/codecs/types';
 import type { DefaultContentType } from '@/constants';
-import type { HttpMethod } from '@/fetch/method';
 import type { AducePlugin } from '@/plugins/types';
 import type { DefaultParamsSerializer } from '@/serializers/params';
 import type { DefaultQuerySerializer } from '@/serializers/query';
 import type { AnyParamsSerializer, AnyQuerySerializer, InferQueryType } from '@/serializers/types';
 import type { StandardSchemaV1 } from '@/standard-schema';
+import type { HttpMethods } from './method';
+import type { ERROR_SYMBOL } from './errors';
 
-export type HttpMethods = (typeof HttpMethod)[keyof typeof HttpMethod];
+export type UseContentTypeConfigOption = {
+  [ERROR_SYMBOL]: 'Providing the `Content-Type` header is forbidden. Use the `contentType` config option instead, as this will provide stricter type checking.';
+};
 
 export type CommonHeaders = {
   readonly accept?: string;
-  readonly 'content-type'?: string;
   readonly authorization?: string;
+  // Forbidden as the `contentType` option takes precedence.
+  // Yes, someone could write `cOntent-type` or `CONTENT-TyPE`, or any other case variation, but
+  // that's dumb anyway and it would just ovewritten by `contentType`
+  readonly 'content-type'?: UseContentTypeConfigOption;
+  readonly 'Content-Type'?: UseContentTypeConfigOption;
+  readonly 'CONTENT-TYPE'?: UseContentTypeConfigOption;
 };
 
 export type CustomHeaders<THeaders extends Record<string, string> = Record<string, never>> =

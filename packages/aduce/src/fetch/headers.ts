@@ -1,7 +1,7 @@
 export const mergeHeaders = (
   ...sources: readonly (HeadersInit | Record<string, string | undefined> | undefined)[]
-): Record<string, string> => {
-  const merged: Record<string, string> = {};
+): Headers => {
+  const merged = new Headers();
 
   for (const source of sources) {
     if (!source) {
@@ -10,7 +10,7 @@ export const mergeHeaders = (
 
     if (source instanceof Headers) {
       source.forEach((value, key) => {
-        merged[key] = value;
+        merged.set(key, value);
       });
 
       continue;
@@ -20,7 +20,7 @@ export const mergeHeaders = (
 
     for (const [key, value] of entries) {
       if (value !== undefined) {
-        merged[key] = value;
+        merged.set(key, value);
       }
     }
   }

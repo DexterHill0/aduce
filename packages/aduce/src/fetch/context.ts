@@ -1,5 +1,6 @@
 import type { AduceError } from '@/fetch/errors';
-import type { AduceOptions, HttpMethods } from '@/fetch/options';
+import type { HttpMethods } from '@/fetch/method';
+import type { AduceOptions } from '@/fetch/options';
 import type { AnyObject } from '@/utils/types';
 
 /**

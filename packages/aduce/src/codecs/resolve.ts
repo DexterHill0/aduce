@@ -11,9 +11,9 @@ type WildcardMimes<TMimeTypes extends string> = TMimeTypes extends `${string}*${
   ? TMimeTypes
   : never;
 
-type ExactMimes<TMimeTypes extends string> = [WildcardMimes<TMimeTypes>] extends [never]
-  ? TMimeTypes
-  : never;
+type ExactMimes<TMimeTypes extends string> = TMimeTypes extends `${string}*${string}`
+  ? never
+  : TMimeTypes;
 
 type MatchesExactly<TCodec, TMimeType extends string> = TCodec extends {
   readonly mimeTypes: readonly string[];

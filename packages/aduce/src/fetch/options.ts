@@ -6,8 +6,9 @@ import type { DefaultParamsSerializer } from '@/serializers/params';
 import type { DefaultQuerySerializer } from '@/serializers/query';
 import type { AnyParamsSerializer, AnyQuerySerializer, InferQueryType } from '@/serializers/types';
 import type { StandardSchemaV1 } from '@/standard-schema';
-import type { HttpMethods } from './method';
+
 import type { ERROR_SYMBOL } from './errors';
+import type { HttpMethods } from './method';
 
 export type UseContentTypeConfigOption = {
   [ERROR_SYMBOL]: 'Providing the `Content-Type` header is forbidden. Use the `contentType` config option instead, as this will provide stricter type checking.';

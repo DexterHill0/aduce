@@ -24,7 +24,6 @@ export type {
   CommonHeaders,
   CustomHeaders,
   FetchEsque,
-  HttpMethods,
 } from '@/fetch/options';
 
 export type {
@@ -37,6 +36,7 @@ export type {
 } from '@/codecs/resolve';
 
 export { HttpMethod } from '@/fetch/method';
+export type { HttpMethods } from '@/fetch/method';
 export type { BuildUrlOptions } from '@/fetch/url';
 
 export { BODYLESS_STATUS, ContentType, DEFAULT_CONTENT_TYPE, HttpHeader } from '@/constants';

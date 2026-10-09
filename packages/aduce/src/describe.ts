@@ -71,8 +71,8 @@ export const describePlugin = (plugin: AducePlugin): string => {
 export const describeConfig = (config: AduceOptions): string => {
   const sections = ['* Config:'];
 
-  if (config.baseURL) {
-    sections.push(indentLines(`- Base URL: ${config.baseURL}`, 2));
+  if (config.baseUrl) {
+    sections.push(indentLines(`- Base URL: ${config.baseUrl}`, 2));
   }
 
   if (config.schema.error) {

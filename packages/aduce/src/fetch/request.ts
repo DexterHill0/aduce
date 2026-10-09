@@ -21,7 +21,8 @@ export type RequestEnvelope<TRes = unknown> = {
 };
 
 export type ThrowFalseResult<TRes, TError = unknown> =
-  { data: TRes; error: null } | { data: null; error: AduceError<TError> };
+  | { data: TRes; error: null }
+  | { data: null; error: AduceError<TError> };
 
 const resolveMethod = (options: AduceOptions): HttpMethods => {
   if (options.method) {
@@ -345,7 +346,7 @@ export const executeRequest = async <TRes = unknown>(
 
   try {
     url = buildURL(path, {
-      baseURL: initializedOptions?.baseURL,
+      baseURL: initializedOptions?.baseUrl,
       params: initializedOptions?.params,
       query: initializedOptions?.query,
       querySerializer: initializedOptions?.serializers?.query ?? defaultQuerySerializer,

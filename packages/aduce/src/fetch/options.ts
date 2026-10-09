@@ -63,7 +63,7 @@ export type AduceOptions<
     readonly params?: TParamSerializer;
   };
   readonly plugins?: readonly AducePlugin[];
-  readonly baseURL?: string;
+  readonly baseUrl?: string;
   readonly headers?: CustomHeaders<THeaders> | Headers;
   readonly body?: InferBody<TBodySchema, TCodecs, TContentType>;
   readonly query?: InferQueryType<TQuerySerializer, TQuerySchema>;

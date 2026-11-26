@@ -1,10 +1,11 @@
 import type { CodecBrand } from '@/codecs/define';
-import type { ResponseContext } from '@/fetch/context';
 import type { Brand } from '@/utils/brand';
 
 export type CodecSerializeContext = {
   readonly headers: Headers;
 };
+
+export type CodecSource = Request | Response;
 
 export type CodecShape<
   TBody = unknown,
@@ -16,7 +17,7 @@ export type CodecShape<
   readonly description?: string;
   readonly mimeTypes: TMimeTypes;
   readonly serialize: (body: TBody, context: CodecSerializeContext) => BodyInit | Promise<BodyInit>;
-  readonly deserialize: (response: Response, context: ResponseContext) => TData | Promise<TData>;
+  readonly deserialize: (source: CodecSource) => TData | Promise<TData>;
 };
 
 export type Codec<
@@ -38,7 +39,7 @@ export type AnyCodecShape = {
   readonly description?: string;
   readonly mimeTypes: readonly string[];
   readonly serialize: (body: never, context: CodecSerializeContext) => BodyInit | Promise<BodyInit>;
-  readonly deserialize: (response: Response, context: ResponseContext) => unknown;
+  readonly deserialize: (source: CodecSource) => unknown;
 };
 
 export type AnyCodec = Brand<CodecBrand, AnyCodecShape>;

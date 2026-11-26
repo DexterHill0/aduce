@@ -8,8 +8,8 @@ export const formUrlEncodedCodec = defineCodec({
   mimeTypes: [ContentType.FormUrlEncoded],
   serialize: (body: URLSearchParams | Readonly<Record<string, string>>) =>
     body instanceof URLSearchParams ? body.toString() : new URLSearchParams(body).toString(),
-  deserialize: async (response) => {
-    const text = await response.text();
+  deserialize: async (source) => {
+    const text = await source.text();
 
     return Object.fromEntries(new URLSearchParams(text));
   },

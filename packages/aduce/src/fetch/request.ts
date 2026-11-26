@@ -21,8 +21,7 @@ export type RequestEnvelope<TRes = unknown> = {
 };
 
 export type ThrowFalseResult<TRes, TError = unknown> =
-  | { data: TRes; error: null }
-  | { data: null; error: AduceError<TError> };
+  { data: TRes; error: null } | { data: null; error: AduceError<TError> };
 
 const resolveMethod = (options: AduceOptions): HttpMethods => {
   if (options.method) {
@@ -234,7 +233,7 @@ const decodeResponseBody = async (
       );
     }
 
-    return await codec.deserialize(response, { response, request });
+    return await codec.deserialize(response);
   } catch (cause) {
     throw toAduceError(cause, AduceErrorKind.Plugin, 'Failed to decode the response body.', {
       request,

@@ -8,5 +8,5 @@ export const blobCodec = defineCodec({
   mimeTypes: [ContentType.OctetStream],
   serialize: (body: Blob | ArrayBuffer | ArrayBufferView | ReadableStream<Uint8Array>) =>
     body as BodyInit,
-  deserialize: (response) => response.blob(),
+  deserialize: (source) => source.blob(),
 });

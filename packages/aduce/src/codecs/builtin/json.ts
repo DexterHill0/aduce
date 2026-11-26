@@ -10,8 +10,8 @@ export const jsonCodec = defineCodec({
   description: 'Aduce built-in codec for all JSON mime types, including structured suffixes.',
   mimeTypes: [ContentType.Json, 'application/*+json'],
   serialize: (body: JsonValue) => JSON.stringify(body),
-  deserialize: async (response) => {
-    const text = await response.text();
+  deserialize: async (source) => {
+    const text = await source.text();
 
     if (!text) {
       return null;

@@ -7,5 +7,5 @@ export const textCodec = defineCodec({
   description: 'Aduce built-in codec for all text mime types.',
   mimeTypes: ['text/*', ContentType.Xml, ContentType.Xhtml, ContentType.Svg],
   serialize: (body: string) => body,
-  deserialize: (response) => response.text(),
+  deserialize: (source) => source.text(),
 });

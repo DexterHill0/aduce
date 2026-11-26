@@ -12,5 +12,5 @@ export const multipartFormDataCodec = defineCodec({
 
     return body;
   },
-  deserialize: (response) => response.formData(),
+  deserialize: (source) => source.formData(),
 });

@@ -4,6 +4,9 @@ import type { StandardSchemaV1 } from '@/standard-schema';
 
 export declare const ERROR_SYMBOL: unique symbol;
 
+// Errors used in types. The symbol makes the object impossible to create.
+export type CompileError<T> = { readonly [ERROR_SYMBOL]: T };
+
 export const AduceErrorKind = {
   Http: 'http',
   Validation: 'validation',

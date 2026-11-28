@@ -1,8 +1,7 @@
+import { isMimePattern, mimePatternMatches, parseMime } from '@/codecs/mime';
 import type { AnyCodec } from '@/codecs/types';
 
 import { DEFAULT_CODECS } from './builtin/defaults';
-
-const MIME_WILDCARD = '*';
 
 export const getMimeType = (contentType: string | null | undefined): string => {
   if (!contentType) {
@@ -12,40 +11,29 @@ export const getMimeType = (contentType: string | null | undefined): string => {
   return contentType.split(';')[0]?.trim().toLowerCase() ?? '';
 };
 
-const isWildcardPattern = (pattern: string): boolean => pattern.includes(MIME_WILDCARD);
+export const codecMatchesExactly = (codec: AnyCodec, mimeType: string): boolean =>
+  codec.mimeTypes.some((matcher) => !isMimePattern(matcher) && matcher.toLowerCase() === mimeType);
 
-const wildcardMatches = (pattern: string, mimeType: string): boolean => {
-  const wildcardIndex = pattern.indexOf(MIME_WILDCARD);
-  const prefix = pattern.slice(0, wildcardIndex);
-  const suffix = pattern.slice(wildcardIndex + MIME_WILDCARD.length);
+export const codecMatchesPattern = (codec: AnyCodec, mimeType: string): boolean => {
+  const parsed = parseMime(mimeType);
 
-  return (
-    mimeType.length >= prefix.length + suffix.length &&
-    mimeType.startsWith(prefix) &&
-    mimeType.endsWith(suffix)
+  if (!parsed) {
+    return false;
+  }
+
+  return codec.mimeTypes.some(
+    (matcher) => isMimePattern(matcher) && mimePatternMatches(matcher, parsed),
   );
 };
 
-export const codecMatchesExactly = (codec: AnyCodec, mimeType: string): boolean =>
-  codec.mimeTypes.some((pattern) => {
-    const normalized = pattern.toLowerCase();
-
-    return !isWildcardPattern(normalized) && normalized === mimeType;
-  });
-
-export const codecMatchesPattern = (codec: AnyCodec, mimeType: string): boolean =>
-  codec.mimeTypes.some((pattern) => {
-    const normalized = pattern.toLowerCase();
-
-    return isWildcardPattern(normalized) && wildcardMatches(normalized, mimeType);
-  });
-
 /**
- * Built-in codecs come first and user-supplied ones.
- * The whole list is reversed so codecs later in the are checked first,
- * creating fallback-like behaviour.
+ * Codecs are checked against user codecs and defaults codecs, with user codecs coming first
+ * so an override of a default is picked first. The array of codecs is simply every codec
+ * available. It doesn't make any decisions about the what a given request can consume or
+ * produce.
  *
- * Must match the `{@link FindCodecByMime}` behaviour.
+ * Must match the `{@link FindCodecByMime}` behaviour, so the codec arrays are equal in types and
+ * in logic.
  */
 export const findCodecForMime = (
   userCodecs: readonly AnyCodec[] | undefined,

@@ -1,27 +1,44 @@
 import type { StandardSchemaV1 } from '@/standard-schema';
 import type { AnyObject } from '@/utils/types';
 
-export type QueryPrimitive = string | number | boolean;
-
-export type QuerySerializer<TQuery extends AnyObject = AnyObject> = {
+/**
+ * Shared shape of a query serializer, so this doesn't enforce any rules such as symmetry.
+ */
+export type QuerySerializerShape<TEncode extends AnyObject = AnyObject, TDecode = TEncode> = {
   readonly id: string;
   readonly name: string;
   readonly description?: string;
-  readonly encode: (query: TQuery) => string;
+  readonly encode: (query: TEncode) => string;
+  readonly decode: (searchParams: URLSearchParams) => TDecode;
 };
 
-export type AnyQuerySerializer = {
-  readonly id: string;
-  readonly name: string;
-  readonly description?: string;
-  readonly encode: (query: never) => string;
-};
+/**
+ * A query serializer. It must be symmetric, so query params encoded by this serializer can also
+ * be decoded into the same object.
+ */
+export type QuerySerializer<
+  TEncode extends AnyObject = AnyObject,
+  TDecode extends TEncode = TEncode,
+> = QuerySerializerShape<TEncode, TDecode>;
+
+/**
+ * The shape used wherever a query serializer is handled opaquely.
+ */
+export type AnyQuerySerializer = QuerySerializerShape<never, unknown>;
 
 export type InferQuerySerializerInput<TQuerySerializer> = TQuerySerializer extends {
-  encode: (query: infer TQuery, ...rest: never[]) => string;
+  encode: (query: infer TEncode) => string;
 }
-  ? TQuery
-  : AnyObject;
+  ? TEncode
+  : // `never` so query params can't be encoded if there isn't a serializer to encode them.
+    never;
+
+export type InferQuerySerializerOutput<TQuerySerializer> = TQuerySerializer extends {
+  decode: (...args: never[]) => infer TDecode;
+}
+  ? TDecode
+  : // Same as above.
+    never;
 
 export type InferQueryType<
   TQuerySerializer,
@@ -30,6 +47,9 @@ export type InferQueryType<
   ? StandardSchemaV1.InferInput<TQuerySchema>
   : InferQuerySerializerInput<TQuerySerializer>;
 
+/**
+ * Has no `decode` so there is no need for a common `Shape`.
+ */
 export type ParamsSerializer<TParams extends Record<string, unknown> = Record<string, string>> = {
   readonly id: string;
   readonly name: string;
@@ -37,18 +57,13 @@ export type ParamsSerializer<TParams extends Record<string, unknown> = Record<st
   readonly encode: (path: string, params: TParams) => string;
 };
 
-export type AnyParamsSerializer = {
-  readonly id: string;
-  readonly name: string;
-  readonly description?: string;
-  readonly encode: (path: string, params: never) => string;
-};
+export type AnyParamsSerializer = ParamsSerializer<never>;
 
 export type InferParamsSerializerInput<TParamSerializer> = TParamSerializer extends {
-  encode: (path: string, params: infer TParams, ...rest: never[]) => string;
+  encode: (path: string, params: infer TParams) => string;
 }
   ? TParams
-  : Record<string, string>;
+  : never;
 
 type PathParams<TUrl extends string, TParams = never> = TUrl extends ''
   ? TParams

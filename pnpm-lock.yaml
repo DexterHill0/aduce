@@ -54,8 +54,20 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0
 
+  packages/codecs:
+    devDependencies:
+      '@aduce/aduce':
+        specifier: link:../aduce
+        version: link:../aduce
+
   packages/plugins:
-    dependencies:
+    devDependencies:
+      '@aduce/aduce':
+        specifier: link:../aduce
+        version: link:../aduce
+
+  packages/server:
+    devDependencies:
       '@aduce/aduce':
         specifier: link:../aduce
         version: link:../aduce
@@ -1463,6 +1475,7 @@ packages:
   eslint@9.39.4:
     resolution: {integrity: sha512-XoMjdBOwe/esVgEvLmNsD3IRHkm7fbKIUGvrleloJXUZgDHig2IPWNniv+GwjyJXzuNqVjlr5+4yVUZjycJwfQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'

@@ -1,4 +1,9 @@
-import type { AnyParamsSerializer, AnyQuerySerializer } from '@/serializers/types';
+import type {
+  AnyParamsSerializer,
+  AnyQuerySerializer,
+  ParamsSerializer,
+  QuerySerializer,
+} from '@/serializers/types';
 import type { AnyObject } from '@/utils/types';
 
 import { AduceError, AduceErrorKind } from './errors';
@@ -16,8 +21,8 @@ export type BuildUrlOptions = {
 export const buildURL = (path: string, options: BuildUrlOptions): URL => {
   const { baseURL, params, query, querySerializer, paramsSerializer } = options;
 
-  const encodeParams = paramsSerializer.encode as (path: string, params: AnyObject) => string;
-  const encodeQuery = querySerializer.encode as (query: AnyObject) => string;
+  const encodeParams = (paramsSerializer as ParamsSerializer).encode;
+  const encodeQuery = (querySerializer as QuerySerializer).encode;
 
   const substitutedPath = params ? encodeParams(path, params) : path;
 

@@ -1,6 +1,7 @@
+import { passthroughCodec } from '@/codecs/builtin/passthrough';
 import { findCodecForMime, getMimeType } from '@/codecs/match';
-import type { AnyCodec, CodecSerializeContext } from '@/codecs/types';
-import { BODYLESS_STATUS, DEFAULT_CONTENT_TYPE, HttpHeader } from '@/constants';
+import type { AnyCodec, Codec, CodecSerializeContext } from '@/codecs/types';
+import { BODYLESS_STATUS, DEFAULT_CONTENT_TYPE, DEFAULT_PRODUCES, HttpHeader } from '@/constants';
 import type { ErrorContext, RequestContext } from '@/fetch/context';
 import type { AduceOptions } from '@/fetch/options';
 import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from '@/plugins/types';
@@ -21,7 +22,8 @@ export type RequestEnvelope<TRes = unknown> = {
 };
 
 export type ThrowFalseResult<TRes, TError = unknown> =
-  { data: TRes; error: null } | { data: null; error: AduceError<TError> };
+  | { data: TRes; error: null }
+  | { data: null; error: AduceError<TError> };
 
 const resolveMethod = (options: AduceOptions): HttpMethods => {
   if (options.method) {
@@ -31,24 +33,12 @@ const resolveMethod = (options: AduceOptions): HttpMethods => {
   return options.body !== undefined && options.body !== null ? HttpMethod.Post : HttpMethod.Get;
 };
 
-const isNativeBodyInit = (body: unknown): body is BodyInit =>
-  typeof body === 'string' ||
-  body instanceof FormData ||
-  body instanceof URLSearchParams ||
-  body instanceof Blob ||
-  body instanceof ArrayBuffer ||
-  body instanceof ReadableStream ||
-  ArrayBuffer.isView(body);
-
 const serializeWith = async (
   codec: AnyCodec,
   body: unknown,
   context: CodecSerializeContext,
 ): Promise<BodyInit> => {
-  const serialize = codec.serialize as (
-    body: unknown,
-    context: CodecSerializeContext,
-  ) => BodyInit | Promise<BodyInit>;
+  const serialize = (codec as Codec<unknown>).serialize;
 
   return serialize(body, context);
 };
@@ -82,25 +72,27 @@ const buildRequestBody = async (
   body: unknown,
   headers: Headers,
   userCodecs: readonly AnyCodec[],
-  contentType: string | undefined,
+  consumes: string | undefined,
+  passthrough: boolean,
 ): Promise<BodyInit | null> => {
   if (body === null || body === undefined) {
     return null;
   }
 
+  if (passthrough) {
+    return serializeWith(passthroughCodec, body, { headers });
+  }
+
   try {
-    if (contentType) {
-      headers.set(HttpHeader.ContentType, contentType);
+    if (consumes) {
+      headers.set(HttpHeader.ContentType, consumes);
     }
 
-    let mimeType = getMimeType(headers.get(HttpHeader.ContentType));
+    const declared = getMimeType(headers.get(HttpHeader.ContentType));
+    const mimeType = declared || DEFAULT_CONTENT_TYPE;
 
-    if (!mimeType) {
-      if (isNativeBodyInit(body)) {
-        return body;
-      }
-
-      mimeType = DEFAULT_CONTENT_TYPE;
+    // Only set when nothing else set one, so an existing one does not get replaced.
+    if (declared === '') {
       headers.set(HttpHeader.ContentType, mimeType);
     }
 
@@ -108,7 +100,7 @@ const buildRequestBody = async (
 
     if (!codec) {
       throw new AduceError(
-        `No codec could be found to encode mime type "${mimeType}". Add one to the \`codecs\` option, or change \`contentType\`.`,
+        `No codec could be found to encode mime type "${mimeType}". Add one to the \`codecs\` option, or change \`consumes\`.`,
         { kind: AduceErrorKind.Http },
       );
     }
@@ -217,18 +209,40 @@ const runErrorHooks = async (
   }
 };
 
+const resolveResponseCodec = (
+  response: Response,
+  codecs: readonly AnyCodec[],
+  produces: readonly string[],
+  passthrough: boolean,
+): { codec: AnyCodec | undefined; mimeType: string } => {
+  if (passthrough) {
+    return { codec: passthroughCodec, mimeType: '' };
+  }
+
+  const mimeType = getMimeType(response.headers.get(HttpHeader.ContentType));
+
+  // If the response contains a mime type that the caller never said was accepted, then
+  // it gets ignored, even there is a codec supplied in `codecs` that could handle it.
+  if (!produces.includes(mimeType)) {
+    return { codec: undefined, mimeType };
+  }
+
+  return { codec: findCodecForMime(codecs, mimeType), mimeType };
+};
+
 const decodeResponseBody = async (
   response: Response,
   request: RequestContext,
   codecs: readonly AnyCodec[],
+  produces: readonly string[],
+  passthrough: boolean,
 ): Promise<unknown> => {
   try {
-    const mimeType = getMimeType(response.headers.get(HttpHeader.ContentType));
-    const codec = findCodecForMime(codecs, mimeType);
+    const { codec, mimeType } = resolveResponseCodec(response, codecs, produces, passthrough);
 
     if (!codec) {
       throw new AduceError(
-        `No codec could be found to decode mime type "${mimeType}". Install a plugin providing a codec for it.`,
+        `No codec could be found to decode mime type "${mimeType}". Add it to \`produces\` and supply a codec for it.`,
         { kind: AduceErrorKind.Http },
       );
     }
@@ -242,18 +256,35 @@ const decodeResponseBody = async (
   }
 };
 
+/**
+ * An error response is separate from the success path, where a response content type must be
+ * in `produces`, and instead it pulls from any installed codec to try and decode the error.
+ *
+ * This is because the `Accept` header is generally ignored for errors, and being able to
+ * read what the error is that the server returned is more useful that being strict about
+ * the mime types. Further validation via schemas can be used to restrict the shape if
+ * necessary.
+ */
 const decodeErrorResponseBody = async (
   response: Response,
   request: RequestContext,
   codecs: readonly AnyCodec[],
 ): Promise<unknown> => {
   const mimeType = getMimeType(response.headers.get(HttpHeader.ContentType));
+  const codec = findCodecForMime(codecs, mimeType);
 
-  if (!findCodecForMime(codecs, mimeType)) {
+  if (!codec) {
     return undefined;
   }
 
-  return decodeResponseBody(response, request, codecs);
+  try {
+    return await codec.deserialize(response);
+  } catch (cause) {
+    throw toAduceError(cause, AduceErrorKind.Plugin, 'Failed to decode the response body.', {
+      request,
+      response,
+    });
+  }
 };
 
 const handleSuccessResponse = async <TRes>(
@@ -261,12 +292,22 @@ const handleSuccessResponse = async <TRes>(
   context: RequestContext,
   hooks: InitializedHooks,
   codecs: readonly AnyCodec[],
+  produces: readonly string[],
 ): Promise<RequestEnvelope<TRes>> => {
+  const passthrough = context.passthrough === true;
   const decoded = hasResponseBody(response, context.method)
-    ? await decodeResponseBody(response, context, codecs)
+    ? await decodeResponseBody(response, context, codecs, produces, passthrough)
     : undefined;
 
-  const result = await context.schema.response['~standard'].validate(decoded);
+  const responseSchema = !passthrough ? context.schemas?.response : null;
+
+  if (!responseSchema) {
+    await runSuccessHooks(hooks.onSuccess, decoded, response, context);
+
+    return { data: decoded as TRes, response, request: context };
+  }
+
+  const result = await responseSchema['~standard'].validate(decoded);
 
   if (result.issues) {
     const error = await normalizeError({
@@ -298,7 +339,7 @@ const handleErrorResponse = async (
     request: context,
     response,
     decodedBody,
-    errorSchema: context.schema.error,
+    errorSchema: context.passthrough !== true ? context.schemas?.error : undefined,
   });
 
   await runErrorHooks(hooks.onError, { response, request: context, error });
@@ -319,24 +360,32 @@ export const executeRequest = async <TRes = unknown>(
   const method = resolveMethod(initializedOptions);
   const headers = mergeHeaders(initializedOptions.headers);
   const codecs = initializedOptions.codecs ?? [];
+  const passthrough = initializedOptions.passthrough === true;
+  const produces = passthrough ? [] : (initializedOptions.produces ?? DEFAULT_PRODUCES);
+  // Unlike produces, no consumes set means no content in the body, so leave it undefined rather than
+  // defaulting to `DEFAULT_CONSUMES`.
+  const consumes = passthrough ? undefined : initializedOptions.consumes;
 
-  if (!initializedOptions.schema?.response) {
+  if (!initializedOptions.passthrough) {
+    initializedOptions.schemas;
+  }
+
+  if (!passthrough && !initializedOptions.schemas?.response) {
     throw new AduceError(
       'No response schema was provided. Use `unvalidated<...>()` if you want to opt out of validation.',
       { kind: AduceErrorKind.Validation },
     );
   }
 
-  const validatedBody = await validateRequestBody(
-    initializedOptions.body,
-    initializedOptions.schema.body,
-  );
-  const body = await buildRequestBody(
-    validatedBody,
-    headers,
-    codecs,
-    initializedOptions.contentType,
-  );
+  if (!passthrough) {
+    headers.set(HttpHeader.Accept, produces.join(', '));
+  }
+
+  const validatedBody = passthrough
+    ? initializedOptions.body
+    : await validateRequestBody(initializedOptions.body, initializedOptions.schemas?.body);
+
+  const body = await buildRequestBody(validatedBody, headers, codecs, consumes, passthrough);
 
   let url: URL;
 
@@ -382,8 +431,10 @@ export const executeRequest = async <TRes = unknown>(
 
   response = await runResponseHooks(initialized.hooks.onResponse, response, context);
 
-  if (response.ok) {
-    return handleSuccessResponse<TRes>(response, context, initialized.hooks, codecs);
+  // A passthrough is transparent to the response status. It assumes all responses were
+  // successful, as it the downstream code's job to check the status.
+  if (response.ok || passthrough) {
+    return handleSuccessResponse<TRes>(response, context, initialized.hooks, codecs, produces);
   }
 
   return handleErrorResponse(response, context, initialized.hooks, codecs);

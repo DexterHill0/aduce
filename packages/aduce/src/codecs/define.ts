@@ -1,23 +1,18 @@
-import type { AnyCodecShape, InferCodecBody, InferCodecData } from '@/codecs/types';
-import type { ERROR_SYMBOL } from '@/fetch/errors';
-import type { Brand } from '@/utils/brand';
+import type { LiteralMimeMatchers, MimeMatcher } from '@/codecs/mime';
+import type { Codec, CodecShape } from '@/codecs/types';
 
 export type CodecBrand = 'aduce:codec/brand';
 
-export type DefineCodecOptions = AnyCodecShape;
-
-export type CodecDeserializeMustReturnItsSerializeBodyType = {
-  readonly [ERROR_SYMBOL]: "A codec's deserialize return type must be assignable to its serialize body type.";
-};
-
-export type IsCodecSymmetric<TCodec> =
-  InferCodecData<TCodec> extends InferCodecBody<TCodec> ? true : false;
-
-export const defineCodec = <const TCodec extends DefineCodecOptions>(
-  codec: TCodec,
-): IsCodecSymmetric<TCodec> extends false
-  ? CodecDeserializeMustReturnItsSerializeBodyType
-  : Brand<CodecBrand, TCodec> =>
-  codec as IsCodecSymmetric<TCodec> extends false
-    ? CodecDeserializeMustReturnItsSerializeBodyType
-    : Brand<CodecBrand, TCodec>;
+/**
+ * Defines a codec for a mime type. This function validates the codec options to ensure the literals
+ * haven't been widened, and the serialize and deserialize functions are symmetric.
+ */
+export const defineCodec = <
+  TBody,
+  TData extends TBody,
+  const TMimeTypes extends readonly MimeMatcher[],
+>(
+  codec: CodecShape<TBody, TData, TMimeTypes> & {
+    readonly mimeTypes: LiteralMimeMatchers<TMimeTypes>;
+  },
+): Codec<TBody, TData, TMimeTypes> => codec as Codec<TBody, TData, TMimeTypes>;

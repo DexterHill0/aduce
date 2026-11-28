@@ -10,13 +10,8 @@ export type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
 declare const emptyObjectMarker: unique symbol;
 export type EmptyObject = { [emptyObjectMarker]?: never };
-export type IsEmptyObject<T> = keyof T extends never ? true : false;
 
 export type AnyObject = Record<string, unknown>;
-
-export type EmptyRecord = Record<never, never>;
-
-export type RemoveEmptyString<T> = T extends string ? ('' extends T ? never : T) : T;
 
 /**
  * Strips readonly from every field, one level deep.
@@ -37,3 +32,7 @@ export type ReverseTuple<TTuple extends readonly unknown[]> = TTuple extends rea
 ]
   ? [...ReverseTuple<TRest>, THead]
   : [];
+
+export type DistributiveOmit<Props, Keys extends PropertyKey> = Props extends unknown
+  ? Omit<Props, Keys>
+  : never;

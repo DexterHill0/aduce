@@ -98,8 +98,6 @@ export const xJsonLinesCodec = defineCodec({
 
     return toLine(body);
   },
-  deserialize: (response) =>
-    readLines(
-      response.body ? response.body.pipeThrough(new TextDecoderStream()) : emptyTextStream(),
-    ),
+  deserialize: (source) =>
+    readLines(source.body ? source.body.pipeThrough(new TextDecoderStream()) : emptyTextStream()),
 });

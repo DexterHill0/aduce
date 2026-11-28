@@ -25,7 +25,7 @@ type ParamsRequirement<TUrl extends string, TParamSerializer> = [InferPathParams
 
 export type AduceFetchOptions<
   TUrl extends string = string,
-  TContentType extends string = DefaultContentType,
+  TConsumes extends string = DefaultContentType,
   TCodecs extends readonly AnyCodec[] = readonly [],
   TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
@@ -34,9 +34,10 @@ export type AduceFetchOptions<
   TQuerySchema extends StandardSchemaV1 | undefined = undefined,
   TParamSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
   THeaders extends Record<string, string> = Record<string, never>,
+  TPassthrough extends boolean = false,
 > = Omit<
   AduceOptions<
-    TContentType,
+    TConsumes,
     TCodecs,
     TResponseSchema,
     TBodySchema,
@@ -44,7 +45,8 @@ export type AduceFetchOptions<
     TQuerySerializer,
     TQuerySchema,
     TParamSerializer,
-    THeaders
+    THeaders,
+    TPassthrough
   >,
   'params'
 > &
@@ -53,7 +55,7 @@ export type AduceFetchOptions<
 export type AduceFetchFunction = {
   <
     TUrl extends string = string,
-    const TContentType extends string = DefaultContentType,
+    const TConsumes extends string = DefaultContentType,
     const TCodecs extends readonly AnyCodec[] = readonly [],
     TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
     TBodySchema extends StandardSchemaV1 | undefined = undefined,
@@ -62,11 +64,12 @@ export type AduceFetchFunction = {
     TQuerySchema extends StandardSchemaV1 | undefined = undefined,
     TParamSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
     THeaders extends Record<string, string> = Record<string, never>,
+    const TPassthrough extends boolean = false,
   >(
     path: TUrl,
     options: AduceFetchOptions<
       TUrl,
-      TContentType,
+      TConsumes,
       TCodecs,
       TResponseSchema,
       TBodySchema,
@@ -74,12 +77,14 @@ export type AduceFetchFunction = {
       TQuerySerializer,
       TQuerySchema,
       TParamSerializer,
-      THeaders
-    > & { throw: false },
+      THeaders,
+      TPassthrough
+    > &
+      (TPassthrough extends true ? {} : { throw: false }),
   ): Promise<ThrowFalseResult<InferResponse<TResponseSchema>, InferErrorDetails<TErrorSchema>>>;
   <
     TUrl extends string = string,
-    const TContentType extends string = DefaultContentType,
+    const TConsumes extends string = DefaultContentType,
     const TCodecs extends readonly AnyCodec[] = readonly [],
     TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
     TBodySchema extends StandardSchemaV1 | undefined = undefined,
@@ -88,11 +93,12 @@ export type AduceFetchFunction = {
     TQuerySchema extends StandardSchemaV1 | undefined = undefined,
     TParamSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
     THeaders extends Record<string, string> = Record<string, never>,
+    const TPassthrough extends boolean = false,
   >(
     path: TUrl,
     options: AduceFetchOptions<
       TUrl,
-      TContentType,
+      TConsumes,
       TCodecs,
       TResponseSchema,
       TBodySchema,
@@ -100,14 +106,16 @@ export type AduceFetchFunction = {
       TQuerySerializer,
       TQuerySchema,
       TParamSerializer,
-      THeaders
-    > & { throw?: true },
+      THeaders,
+      TPassthrough
+    > &
+      (TPassthrough extends true ? {} : { throw?: true }),
   ): Promise<InferResponse<TResponseSchema>>;
 };
 
 export type AduceFetchRawFunction = <
   TUrl extends string = string,
-  const TContentType extends string = DefaultContentType,
+  const TConsumes extends string = DefaultContentType,
   const TCodecs extends readonly AnyCodec[] = readonly [],
   TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
@@ -116,11 +124,12 @@ export type AduceFetchRawFunction = <
   TQuerySchema extends StandardSchemaV1 | undefined = undefined,
   TParamSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
   THeaders extends Record<string, string> = Record<string, never>,
+  const TPassthrough extends boolean = false,
 >(
   path: TUrl,
   options: AduceFetchOptions<
     TUrl,
-    TContentType,
+    TConsumes,
     TCodecs,
     TResponseSchema,
     TBodySchema,
@@ -128,12 +137,13 @@ export type AduceFetchRawFunction = <
     TQuerySerializer,
     TQuerySchema,
     TParamSerializer,
-    THeaders
+    THeaders,
+    TPassthrough
   >,
 ) => Promise<RequestEnvelope<InferResponse<TResponseSchema>>>;
 
 const aduceFetchImpl = async (path: string, options: AduceOptions): Promise<unknown> => {
-  if (options.throw === false) {
+  if (options.passthrough !== true && options.throw === false) {
     try {
       const envelope = await executeRequest(path, options);
 

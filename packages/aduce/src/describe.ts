@@ -75,7 +75,7 @@ export const describeConfig = (config: AduceOptions): string => {
     sections.push(indentLines(`- Base URL: ${config.baseUrl}`, 2));
   }
 
-  if (config.schema.error) {
+  if (!config.passthrough && config.schemas?.error) {
     sections.push(indentLines('- Error schema: set', 2));
   }
 

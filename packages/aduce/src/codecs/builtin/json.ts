@@ -8,7 +8,10 @@ export const jsonCodec = defineCodec({
   id: 'aduce:core/json-codec',
   name: 'JSON codec',
   description: 'Aduce built-in codec for all JSON mime types, including structured suffixes.',
-  mimeTypes: [ContentType.Json, 'application/*+json'],
+  mimeTypes: [
+    ContentType.Json,
+    { type: 'application', subtype: { wildcard: true, suffix: 'json' } },
+  ],
   serialize: (body: JsonValue) => JSON.stringify(body),
   deserialize: async (source) => {
     const text = await source.text();

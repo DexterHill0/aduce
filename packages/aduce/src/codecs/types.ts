@@ -1,4 +1,5 @@
 import type { CodecBrand } from '@/codecs/define';
+import type { MimeMatcher } from '@/codecs/mime';
 import type { Brand } from '@/utils/brand';
 
 export type CodecSerializeContext = {
@@ -7,10 +8,13 @@ export type CodecSerializeContext = {
 
 export type CodecSource = Request | Response;
 
+/**
+ * This is the shared shape of a codec, so this doesn't enforce any rules such as symmetry.
+ */
 export type CodecShape<
   TBody = unknown,
-  TData extends TBody = TBody,
-  TMimeTypes extends readonly string[] = readonly string[],
+  TData = TBody,
+  TMimeTypes extends readonly MimeMatcher[] = readonly MimeMatcher[],
 > = {
   readonly id: string;
   readonly name: string;
@@ -20,27 +24,26 @@ export type CodecShape<
   readonly deserialize: (source: CodecSource) => TData | Promise<TData>;
 };
 
+/**
+ * A codec created using `defineCodec`. It must be symmetric,
+ *
+ * Symmetry, in this case, refers to the requirement that the output of `deserialize` (TData), mut
+ * be assignable to the input of `serialize` (TBody), hence the TData extends TBody bound. This
+ * ensures data encoded by a codec in the request can be decoded into the same data by the handler
+ * of the request.
+ */
 export type Codec<
   TBody = unknown,
   TData extends TBody = TBody,
-  TMimeTypes extends readonly string[] = readonly string[],
+  TMimeTypes extends readonly MimeMatcher[] = readonly MimeMatcher[],
 > = Brand<CodecBrand, CodecShape<TBody, TData, TMimeTypes>>;
 
 /**
- * The loose shape used wherever a codec is handled opaquely. It cannot be expressed as
- * `Codec<never, unknown>`, because the `TData extends TBody` constraint would force TData to
- * `never` too, and a deserialize returning `never` rejects every real codec (return types are
- * covariant). Only `body` is widened to `never` here: parameter contravariance then accepts any
- * concrete body type, while `response` and `context` keep useful contextual types for authors.
+ * The shape used wherever a codec is handled opaquely.
+ *
+ * Uses `CodecShape` as `never` and `unknown` are not symmetric.
  */
-export type AnyCodecShape = {
-  readonly id: string;
-  readonly name: string;
-  readonly description?: string;
-  readonly mimeTypes: readonly string[];
-  readonly serialize: (body: never, context: CodecSerializeContext) => BodyInit | Promise<BodyInit>;
-  readonly deserialize: (source: CodecSource) => unknown;
-};
+export type AnyCodecShape = CodecShape<never, unknown>;
 
 export type AnyCodec = Brand<CodecBrand, AnyCodecShape>;
 

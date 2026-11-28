@@ -106,14 +106,13 @@ export type NonPassthroughOptions<
    * Defaults to JSON only.
    */
   readonly produces?: readonly string[];
-
   /**
    * Schemas for the data crossing the wire, validated in whichever direction they are given.
    *
    * If `passthrough` is enabled this is forbidden. Neither body is read, so there is nothing to
    * validate in either direction.
    */
-  readonly schemas?: AduceSchemas<TBodySchema, TResponseSchema, TQuerySchema, TErrorSchema>;
+  readonly schemas: AduceSchemas<TBodySchema, TResponseSchema, TQuerySchema, TErrorSchema>;
   /**
    * Defaults to true (throw an AduceError on failure). `.raw()` ignores this and always throws.
    *

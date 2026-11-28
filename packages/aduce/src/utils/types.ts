@@ -33,6 +33,9 @@ export type ReverseTuple<TTuple extends readonly unknown[]> = TTuple extends rea
   ? [...ReverseTuple<TRest>, THead]
   : [];
 
+/**
+ * Omits a property from all values in a union.
+ */
 export type DistributiveOmit<Props, Keys extends PropertyKey> = Props extends unknown
   ? Omit<Props, Keys>
   : never;

@@ -8,7 +8,7 @@ import type { AnyParamsSerializer, AnyQuerySerializer, InferQueryType } from '@/
 import type { StandardSchemaV1 } from '@/standard-schema';
 
 import type { CompileError } from './errors';
-import type { HttpMethods } from './method';
+import type { HttpMethod, HttpMethods } from './method';
 
 export type UseContentTypeConfigOption =
   CompileError<'Providing the `Content-Type` header is forbidden. Use the `consumes` config option instead, as this will provide stricter type checking.'>;
@@ -57,25 +57,30 @@ export type InferBody<
   ? InferBodyFromSchema<StandardSchemaV1.InferInput<TBodySchema>, TCodecs, TConsumes>
   : InferRequestBody<TCodecs, TConsumes>;
 
+type BodyType<TMethod extends HttpMethods | undefined, TBody> = TMethod extends
+  | typeof HttpMethod.Get
+  | typeof HttpMethod.Head
+  ? {}
+  : {
+      /**
+       * If `passthrough` is true, this is `BodyInit` as the request is sent as-is, otherwise
+       * the type is inferred from the codecs and narrowed by the schema if specificed.
+       *
+       * If the `method` is `GET` or `HEAD`, this property will not be assignable.
+       */
+      readonly body?: TBody;
+    };
+
 /**
  * Options that are exposed when `passthrough` is not enabled.
  */
-export type AduceNonPassthroughOptions<
+export type NonPassthroughOptions<
   TConsumes extends string = DefaultContentType,
-  TCodecs extends readonly AnyCodec[] = readonly [],
   TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
   TErrorSchema extends StandardSchemaV1 | undefined = undefined,
   TQuerySchema extends StandardSchemaV1 | undefined = undefined,
 > = {
-  /**
-   * The body of the request.
-   *
-   * The type of this is initially inferred from the codec that matches the mime type of `consumes`.
-   * If `schemas.body` is supplied, the chosen codec's body type will be further validated and
-   * narrowed against the schema.
-   */
-  readonly body?: InferBody<TBodySchema, TCodecs, TConsumes>;
   /**
    * The mime type of the data that this endpoint accepts. It gives a type to `body` of the fetch
    * parameters, sets the `Content-Type` header, and controls how the body is serialized.
@@ -128,6 +133,7 @@ export type AduceOptions<
   TParamSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
   THeaders extends Record<string, string> = Record<string, never>,
   TPassthrough extends boolean = boolean,
+  TMethod extends HttpMethods | undefined = undefined,
 > = Readonly<Omit<RequestInit, 'body' | 'headers' | 'method'>> & {
   readonly customFetchImpl?: FetchEsque;
   readonly serializers?: {
@@ -140,7 +146,7 @@ export type AduceOptions<
   readonly query?: InferQueryType<TQuerySerializer, TQuerySchema>;
   readonly params?: Record<string, string>;
   readonly duplex?: 'full' | 'half';
-  readonly method?: HttpMethods;
+  readonly method?: TMethod;
   /**
    * The codecs available to the fetch that it may use to serialize the body. The codec choses
    * depends on the mime type of `consumes`.
@@ -167,25 +173,17 @@ export type AduceOptions<
          * network failure throws, as then there is no response to pass on.
          */
         readonly passthrough: true;
-        // readonly consumes?: never;
-        // readonly produces?: never;
-        // readonly schemas?: never;
-        // readonly throw?: never;
-        /**
-         * If `passthrough` is true, this is `BodyInit` as the request is sent as-is.
-         */
-        body?: BodyInit;
-      }
+      } & BodyType<TMethod, BodyInit>
     : {
         readonly passthrough?: false;
-      } & AduceNonPassthroughOptions<
+      } & NonPassthroughOptions<
         TConsumes,
-        TCodecs,
         TResponseSchema,
         TBodySchema,
         TErrorSchema,
         TQuerySchema
-      >);
+      > &
+        BodyType<TMethod, InferBody<TBodySchema, TCodecs, TConsumes>>);
 
 export const unvalidated = <T = unknown>(): StandardSchemaV1<T, T> => ({
   '~standard': { version: 1, vendor: 'aduce', validate: (value) => ({ value: value as T }) },

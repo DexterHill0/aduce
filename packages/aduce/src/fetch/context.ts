@@ -15,7 +15,7 @@ export type RequestContext<TBody = BodyInit | null> = {
   readonly method: HttpMethods;
   readonly signal: AbortSignal;
   readonly locals: AnyObject;
-} & DistributiveOmit<AduceOptions, 'body'>;
+} & DistributiveOmit<AduceOptions, 'body' | 'method'>;
 
 export type ResponseContext = {
   readonly response: Response;

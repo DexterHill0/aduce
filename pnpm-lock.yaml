@@ -60,12 +60,6 @@ importers:
         specifier: link:../aduce
         version: link:../aduce
 
-  packages/plugins:
-    devDependencies:
-      '@aduce/aduce':
-        specifier: link:../aduce
-        version: link:../aduce
-
   packages/server:
     devDependencies:
       '@aduce/aduce':

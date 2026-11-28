@@ -132,7 +132,7 @@ export type AduceOptions<
   TParamSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
   THeaders extends Record<string, string> = Record<string, never>,
   TPassthrough extends boolean = boolean,
-  TMethod extends HttpMethods | undefined = undefined,
+  TMethod extends HttpMethods = typeof HttpMethod.Get,
 > = Readonly<Omit<RequestInit, 'body' | 'headers' | 'method'>> & {
   readonly customFetchImpl?: FetchEsque;
   readonly serializers?: {
@@ -145,7 +145,7 @@ export type AduceOptions<
   readonly query?: InferQueryType<TQuerySerializer, TQuerySchema>;
   readonly params?: Record<string, string>;
   readonly duplex?: 'full' | 'half';
-  readonly method?: TMethod;
+  readonly method: TMethod;
   /**
    * The codecs available to the fetch that it may use to serialize the body. The codec choses
    * depends on the mime type of `consumes`.

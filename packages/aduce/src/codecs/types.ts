@@ -47,13 +47,13 @@ export type AnyCodecShape = CodecShape<never, unknown>;
 
 export type AnyCodec = Brand<CodecBrand, AnyCodecShape>;
 
-export type InferCodecBody<TCodec> = TCodec extends {
+export type InferCodecSerialize<TCodec> = TCodec extends {
   serialize: (body: infer TBody, ...rest: never[]) => unknown;
 }
   ? TBody
   : unknown;
 
-export type InferCodecData<TCodec> = TCodec extends {
+export type InferCodecDeserialize<TCodec> = TCodec extends {
   deserialize: (...args: never[]) => infer TData | Promise<infer TData>;
 }
   ? TData

@@ -1,14 +1,28 @@
-import type { InferBodyFromSchema, InferRequestBody } from '@/codecs/resolve';
+import type {
+  CodecRoles,
+  InferBodyFromSchema,
+  InferRequestBody,
+  InferResponseBody,
+  MimesIncompatibleWithSchema,
+  ResponseSchemaIsIncompatibleWithCodec,
+} from '@/codecs/resolve';
 import type { AnyCodec } from '@/codecs/types';
 import type { DefaultContentType } from '@/constants';
 import type { AducePlugin } from '@/plugins/types';
 import type { DefaultParamsSerializer } from '@/serializers/params';
 import type { DefaultQuerySerializer } from '@/serializers/query';
-import type { AnyParamsSerializer, AnyQuerySerializer, InferQueryType } from '@/serializers/types';
-import type { StandardSchemaV1 } from '@/standard-schema';
+import type {
+  AnyParamsSerializer,
+  AnyQuerySerializer,
+  InferQueryType,
+  ParamsOption,
+  Serializers,
+} from '@/serializers/types';
+import type { InferSchema, StandardSchemaV1 } from '@/standard-schema';
+import type { NoProperties } from '@/utils/types';
 
 import type { CompileError } from './errors';
-import type { HttpMethod, HttpMethods } from './method';
+import type { HttpMethods, IsBodylessMethod } from './method';
 
 export type UseContentTypeConfigOption =
   CompileError<'Providing the `Content-Type` header is forbidden. Use the `consumes` config option instead, as this will provide stricter type checking.'>;
@@ -34,85 +48,156 @@ export type CustomHeaders<THeaders extends Record<string, string> = Record<strin
 
 export type FetchEsque = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
+/**
+ * The fetch config. Contains everything in `RequestInit`, except the fields Aduce controls.
+ */
+export type AduceRequestInit = Readonly<Omit<RequestInit, 'body' | 'headers' | 'method'>> & {
+  readonly duplex?: 'full' | 'half';
+};
+
+/**
+ * What content a route or a fetch will accept and respond with.
+ */
+export type ContentNegotiation<
+  TConsumes extends string = string,
+  TProduces extends readonly [string, ...string[]] = readonly [string, ...string[]],
+> = {
+  /**
+   * The mime type of the data this endpoint accepts. It gives a type to `body`, sets the
+   * `Content-Type` header, and chooses the codec that serializes the body.
+   *
+   * A single mime type rather than a list, as `Content-Type` carries one value and the caller
+   * chooses it.
+   *
+   * Forbidden under `passthrough` as the body is relayed whole, so no codec is chosen and
+   * no `Content-Type` is set automatically.
+   */
+  readonly consumes?: TConsumes;
+  /**
+   * The mime types this endpoint may produce, most preferred first. It sets the `Accept` header,
+   * which is why supplying that header directly is forbidden, and why this takes a list.
+   *
+   * A response whose `Content-Type` matches none of them is an error.
+   *
+   * Forbidden under `passthrough`, as nothing is decoded and so there is no representation to
+   * choose. Any `Accept` header given is forwarded as-is. Defaults to JSON alone.
+   */
+  readonly produces?: TProduces;
+};
+
+/**
+ * `consumes` is dropped for a method that sends no body, as there is then nothing to serialize.
+ */
+export type NegotiationFor<
+  TMethod extends HttpMethods,
+  TConsumes extends string,
+  TProduces extends readonly [string, ...string[]],
+> = Pick<ContentNegotiation<string, TProduces>, 'produces'> &
+  (IsBodylessMethod<TMethod> extends true
+    ? NoProperties
+    : Pick<ContentNegotiation<TConsumes>, 'consumes'>);
+
 export type AduceSchemas<
+  TMethod extends HttpMethods = HttpMethods,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
   TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
   TQuerySchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,
   TErrorSchema extends StandardSchemaV1 | undefined = undefined,
 > = {
-  readonly body?: TBodySchema;
   readonly query?: TQuerySchema;
   readonly response: TResponseSchema;
   readonly error?: TErrorSchema;
-};
+} & (IsBodylessMethod<TMethod> extends true
+  ? NoProperties
+  : {
+      readonly body?: TBodySchema;
+    });
 
 export type InferErrorDetails<TErrorSchema extends StandardSchemaV1 | undefined> =
-  TErrorSchema extends StandardSchemaV1 ? StandardSchemaV1.InferOutput<TErrorSchema> : unknown;
+  TErrorSchema extends StandardSchemaV1 ? InferSchema<TErrorSchema, 'output'> : unknown;
 
 export type InferBody<
   TBodySchema extends StandardSchemaV1 | undefined,
   TCodecs extends readonly AnyCodec[],
   TConsumes extends string,
 > = TBodySchema extends StandardSchemaV1
-  ? InferBodyFromSchema<StandardSchemaV1.InferInput<TBodySchema>, TCodecs, TConsumes>
+  ? InferBodyFromSchema<InferSchema<TBodySchema, 'input'>, TCodecs, TConsumes>
   : InferRequestBody<TCodecs, TConsumes>;
 
-type BodyType<TMethod extends HttpMethods | undefined, TBody> = TMethod extends
-  | typeof HttpMethod.Get
-  | typeof HttpMethod.Head
-  ? {}
-  : {
-      /**
-       * If `passthrough` is true, this is `BodyInit` as the request is sent as-is, otherwise
-       * the type is inferred from the codecs and narrowed by the schema if specificed.
-       *
-       * If the `method` is `GET` or `HEAD`, this property will not be assignable.
-       */
-      readonly body?: TBody;
-    };
+// A side that writes the response hands over the shape that goes on the response, which is the
+// schema's input. A side that reads one gets the schema's output, since that is what validating
+// the response shape produces.
+type SchemaSideFor<TRole extends CodecRoles> = TRole extends 'serialize' ? 'input' : 'output';
+
+type InferResponseInner<
+  TResponseSchema extends StandardSchemaV1,
+  TRole extends CodecRoles,
+  TCodecs extends readonly AnyCodec[],
+  TMimeTypes extends string,
+  // Asserts that the `response` schema's input is accepted by every codec matching the `produces`
+  // mime types. Returns `never` if so, or the mime types if not, which go into the error message.
+  // _Always_ the input here, as that is the data shape in the response.
+  TMismatch = MimesIncompatibleWithSchema<
+    InferSchema<TResponseSchema, 'input'>,
+    TCodecs,
+    TMimeTypes,
+    TRole
+  >,
+> = [TMismatch] extends [never]
+  ? InferSchema<TResponseSchema, SchemaSideFor<TRole>>
+  : ResponseSchemaIsIncompatibleWithCodec<TMismatch & string>;
+
+/**
+ * Returns the response type of the endpoint. Since `produces` is an array, with no schema provided
+ * this resolves to a union of all codecs' output types. If a schema is provided, the type is
+ * narrowed to the schema's output, as long as all of the schemas are capable of decoding into that
+ * shape.
+ */
+export type InferResponse<
+  TResponseSchema extends StandardSchemaV1 | undefined,
+  // `serialize` when a handler returns data for a response, `deserialize` when the caller is
+  // reading that data from the handler's response.
+  TRole extends CodecRoles,
+  TCodecs extends readonly AnyCodec[],
+  TMimeTypes extends string,
+> = TResponseSchema extends StandardSchemaV1
+  ? InferResponseInner<TResponseSchema, TRole, TCodecs, TMimeTypes>
+  : TMimeTypes extends string
+    ? InferResponseBody<TCodecs, TMimeTypes, TRole>
+    : never;
+
+export type BodyType<TMethod extends HttpMethods, TBody> =
+  IsBodylessMethod<TMethod> extends true
+    ? NoProperties
+    : {
+        /**
+         * If `passthrough` is true, this is `BodyInit` as the request is sent as-is, otherwise
+         * the type is inferred from the codecs and narrowed by the schema if specificed.
+         *
+         * If the `method` is `GET` or `HEAD`, this property will not be assignable.
+         */
+        readonly body?: TBody;
+      };
 
 /**
  * Options that are exposed when `passthrough` is not enabled.
  */
 export type NonPassthroughOptions<
+  TMethod extends HttpMethods = HttpMethods,
   TConsumes extends string = DefaultContentType,
+  TProduces extends readonly [string, ...string[]] = readonly [string, ...string[]],
   TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
   TErrorSchema extends StandardSchemaV1 | undefined = undefined,
   TQuerySchema extends StandardSchemaV1 | undefined = undefined,
-> = {
-  /**
-   * The mime type of the data that this endpoint accepts. It gives a type to `body` of the fetch
-   * parameters, sets the `Content-Type` header, and controls how the body is serialized.
-   *
-   * If `passthrough` is enabled, this is forbidden. The body is relayed as the bytes it already is,
-   * so no codec is chosen and no `Content-Type` is set on its behalf.
-   *
-   * This is a single mime type, not an array, as `Content-Type` only takes a single value.
-   */
-  readonly consumes?: TConsumes;
-  /**
-   * A list of mime types that the endpoint may produce, most preferred first. It sets the `Accept`
-   * header on the request.
-   * A response with a `Content-Type` that does not match one of the mime types in this array will
-   * cause an error.
-   *
-   * This sets the `Accept` header, which is why providing that header directly is forbidden, and
-   * why this can take an array, as the `Accept` header permits multiple entries.
-   *
-   * If `passthrough` is enabled this is forbidden, as nothing is decoded, so there is no
-   * representation to choose. Any `Accept` header given is forwarded as-is.
-   *
-   * Defaults to JSON only.
-   */
-  readonly produces?: readonly string[];
+> = NegotiationFor<TMethod, TConsumes, TProduces> & {
   /**
    * Schemas for the data crossing the wire, validated in whichever direction they are given.
    *
    * If `passthrough` is enabled this is forbidden. Neither body is read, so there is nothing to
    * validate in either direction.
    */
-  readonly schemas: AduceSchemas<TBodySchema, TResponseSchema, TQuerySchema, TErrorSchema>;
+  readonly schemas: AduceSchemas<TMethod, TBodySchema, TResponseSchema, TQuerySchema, TErrorSchema>;
   /**
    * Defaults to true (throw an AduceError on failure). `.raw()` ignores this and always throws.
    *
@@ -123,45 +208,43 @@ export type NonPassthroughOptions<
 
 export type AduceOptions<
   TConsumes extends string = DefaultContentType,
+  TProduces extends readonly [string, ...string[]] = readonly [string, ...string[]],
   TCodecs extends readonly AnyCodec[] = readonly [],
   TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
   TErrorSchema extends StandardSchemaV1 | undefined = undefined,
   TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
   TQuerySchema extends StandardSchemaV1 | undefined = undefined,
-  TParamSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
-  THeaders extends Record<string, string> = Record<string, never>,
+  TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
   TPassthrough extends boolean = boolean,
-  TMethod extends HttpMethods = typeof HttpMethod.Get,
-> = Readonly<Omit<RequestInit, 'body' | 'headers' | 'method'>> & {
-  readonly customFetchImpl?: FetchEsque;
-  readonly serializers?: {
-    readonly query?: TQuerySerializer;
-    readonly params?: TParamSerializer;
-  };
-  readonly plugins?: readonly AducePlugin[];
-  readonly baseUrl?: string;
-  readonly headers?: CustomHeaders<THeaders> | Headers;
-  readonly query?: InferQueryType<TQuerySerializer, TQuerySchema>;
-  readonly params?: Record<string, string>;
-  readonly duplex?: 'full' | 'half';
-  readonly method: TMethod;
-  /**
-   * The codecs available to the fetch that it may use to serialize the body. The codec choses
-   * depends on the mime type of `consumes`.
-   *
-   * The default codecs installed are:
-   * - JSON
-   * - Text
-   * - Multipart form data
-   * - Urlencoded form data
-   * - Blob
-   *
-   * Supplying custom codecs will merge them with the default and give higher precedence
-   * to custom ones.
-   */
-  readonly codecs?: TCodecs;
-} & (TPassthrough extends true
+  TPath extends string = string,
+  TMethod extends HttpMethods = HttpMethods,
+> = AduceRequestInit &
+  ParamsOption<TPath, TParamsSerializer> & {
+    readonly customFetchImpl?: FetchEsque;
+    readonly serializers?: Serializers<TQuerySerializer, TParamsSerializer>;
+    readonly plugins?: readonly AducePlugin[];
+    readonly baseUrl?: string;
+    readonly headers?: CustomHeaders<Record<string, string>> | Headers;
+    readonly query?: InferQueryType<TQuerySerializer, TQuerySchema>;
+    readonly method: TMethod;
+    /**
+     * The codecs available to the fetch that it may use to serialize the body. This is simply a
+     * list of available codecs, it does not determine the chosen codec. The codec chosen depends
+     * on the mime type of `{@link ContentNegotiation.consumes}`.
+     *
+     * The default codecs installed are:
+     * - JSON
+     * - Text
+     * - Multipart form data
+     * - Urlencoded form data
+     * - Blob
+     *
+     * Supplying custom codecs will merge them with the default and give higher precedence
+     * to custom ones.
+     */
+    readonly codecs?: TCodecs;
+  } & (TPassthrough extends true
     ? {
         /**
          * Passes through both bodies without reading them, for a request that simply sits in the
@@ -176,25 +259,12 @@ export type AduceOptions<
     : {
         readonly passthrough?: false;
       } & NonPassthroughOptions<
+        TMethod,
         TConsumes,
+        TProduces,
         TResponseSchema,
         TBodySchema,
         TErrorSchema,
         TQuerySchema
       > &
         BodyType<TMethod, InferBody<TBodySchema, TCodecs, TConsumes>>);
-
-export const unvalidated = <T = unknown>(): StandardSchemaV1<T, T> => ({
-  '~standard': { version: 1, vendor: 'aduce', validate: (value) => ({ value: value as T }) },
-});
-
-export const voidSchema = (): StandardSchemaV1<undefined, undefined> => ({
-  '~standard': {
-    version: 1,
-    vendor: 'aduce',
-    validate: (value) =>
-      value === undefined || value === null
-        ? { value: undefined }
-        : { issues: [{ message: 'Expected an empty response body.' }] },
-  },
-});

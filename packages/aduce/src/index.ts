@@ -4,9 +4,11 @@ export type { AduceFetchFunction, AduceFetchOptions, AduceFetchRawFunction } fro
 export { executeRequest } from '@/fetch/request';
 export type { RequestEnvelope, ThrowFalseResult } from '@/fetch/request';
 
+export { mergeHeaders } from '@/fetch/headers';
+
 export { AduceError, normalizeError } from '@/fetch/errors';
 export { AduceErrorKind } from '@/fetch/errors';
-export type { AduceErrorKinds, AduceErrorOptions } from '@/fetch/errors';
+export type { AduceErrorKinds, AduceErrorOptions, CompileError } from '@/fetch/errors';
 
 export type {
   ErrorContext,
@@ -15,11 +17,13 @@ export type {
   SuccessContext,
 } from '@/fetch/context';
 
-export { unvalidated, voidSchema } from '@/fetch/options';
 export type {
   AduceOptions,
+  AduceRequestInit,
   AduceSchemas,
+  ContentNegotiation,
   InferBody,
+  InferResponse,
   InferErrorDetails,
   CommonHeaders,
   CustomHeaders,
@@ -28,32 +32,63 @@ export type {
 
 export type {
   BodySchemaIsIncompatibleWithCodec,
+  CodecRoles,
   InferBodyFromSchema,
   InferRequestBody,
+  InferResponseBody,
   InstalledCodecs,
+  MimesIncompatibleWithSchema,
   NoMatchingCodecFoundForMime,
+  ResponseSchemaIsIncompatibleWithCodec,
   FindCodecByMime as ResolveCodec,
 } from '@/codecs/resolve';
 
-export { HttpMethod } from '@/fetch/method';
-export type { HttpMethods } from '@/fetch/method';
+export { BODYLESS_METHOD, HttpMethod, isBodylessMethod } from '@/fetch/method';
+export type { BodylessMethods, HttpMethods, IsBodylessMethod } from '@/fetch/method';
 export type { BuildUrlOptions } from '@/fetch/url';
 
 export {
   BODYLESS_STATUS,
+  HttpStatus,
   ContentType,
   DEFAULT_CONTENT_TYPE,
   DEFAULT_CONSUMES,
   DEFAULT_PRODUCES,
   HttpHeader,
 } from '@/constants';
-export type { BodylessStatuses, ContentTypes, DefaultContentType, HttpHeaders } from '@/constants';
-
-export type { StandardSchemaV1 } from '@/standard-schema';
-
-export { defineCodec } from '@/codecs/define';
 export type {
-} from '@/codecs/define';
+  BodylessStatuses,
+  ContentTypes,
+  DefaultContentType,
+  HttpHeaders,
+  HttpStatuses,
+} from '@/constants';
+
+export type { InferSchema, StandardSchemaV1 } from '@/standard-schema';
+export { shape, voidSchema } from '@/standard-schema';
+
+export { defineRoute, definePath } from '@/routes/define';
+export type {
+  AnyRoute,
+  PassthroughRoute,
+  PathOperation,
+  RouteBodyNotAllowedForMethod,
+  RouteConsumes,
+  RouteProduces,
+  RouteShape,
+  RoutesForPath,
+  SchemaRoute,
+} from '@/routes/define';
+
+export { createClient } from '@/routes/client';
+export type {
+  CallOptions,
+  Client,
+  ClientConfig,
+  ClientOptions,
+  ClientResult,
+  RouteMethod,
+} from '@/routes/client';
 
 export { defineCodec } from '@/codecs/define';
 export type { CodecBrand } from '@/codecs/define';
@@ -65,8 +100,8 @@ export type {
   CodecSerializeContext,
   CodecShape,
   CodecSource,
-  InferCodecBody,
-  InferCodecData,
+  InferCodecSerialize as InferCodecBody,
+  InferCodecDeserialize as InferCodecData,
 } from '@/codecs/types';
 
 export { findCodecForMime, getMimeType } from '@/codecs/match';
@@ -97,11 +132,14 @@ export { textCodec } from '@/codecs/builtin/text';
 export type {
   AnyParamsSerializer,
   AnyQuerySerializer,
+  InferPathParams,
   InferQuerySerializerInput,
   InferQuerySerializerOutput,
+  ParamsOption,
   ParamsSerializer,
   QuerySerializer,
   QuerySerializerShape,
+  Serializers,
 } from '@/serializers/types';
 export { defineParamsSerializer, defineQuerySerializer } from '@/serializers/define';
 export type { ParamsSerializerBrand, QuerySerializerBrand } from '@/serializers/define';

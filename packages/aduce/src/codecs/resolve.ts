@@ -1,6 +1,6 @@
 import type { DefaultCodecs } from '@/codecs/builtin/defaults';
 import type { MimeMatcher, MimePattern, MimeTypeWildcard } from '@/codecs/mime';
-import type { AnyCodec, InferCodecBody } from '@/codecs/types';
+import type { AnyCodec, InferCodecSerialize, InferCodecDeserialize } from '@/codecs/types';
 import type { CompileError } from '@/fetch/errors';
 import type { ReverseTuple, WidenInterfaces } from '@/utils/types';
 
@@ -8,6 +8,8 @@ export type NoMatchingCodecFoundForMime<TMimeType extends string> =
   CompileError<`No codec declares the mime type "${TMimeType}". Add one to the \`codecs\` option, or change \`consumes\`.`>;
 export type BodySchemaIsIncompatibleWithCodec<TMimeType extends string> =
   CompileError<`The body schema's input type cannot be encoded as "${TMimeType}". Either change \`consumes\` to a codec that accepts it, or narrow the schema.`>;
+export type ResponseSchemaIsIncompatibleWithCodec<TMimeTypes extends string> =
+  CompileError<`The response schema's input type is not compatible with the codec for "${TMimeTypes}". Either change \`produces\`, supply a codec for it, or narrow the schema.`>;
 
 // Splits a string mime into a pattern so it can be easily compared against a pattern matcher.
 type ParseMime<TMimeType extends string> = TMimeType extends `${infer TType}/${infer TSubtype}`
@@ -116,18 +118,76 @@ export type FindCodecByMime<
   TMimeType extends string,
 > = FindCodecByMimeInner<TCodecs, TMimeType>;
 
-type InferRequestBodyInner<
+/**
+ * Which side of a codec data is passed to. A side that sends reaches `serialize`, and a side that
+ * receives takes what `deserialize` returns.
+ */
+export type CodecRoles = 'serialize' | 'deserialize';
+
+type CodecTypeFor<TCodec, TRole extends CodecRoles> = TRole extends 'serialize'
+  ? InferCodecSerialize<TCodec>
+  : InferCodecDeserialize<TCodec>;
+
+type InferWireBodyInner<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
+  TRole extends CodecRoles,
   TResolved = FindCodecByMime<InstalledCodecs<TCodecs>, TMimeType>,
 > = [TResolved] extends [never]
   ? NoMatchingCodecFoundForMime<TMimeType>
-  : InferCodecBody<TResolved>;
+  : CodecTypeFor<TResolved, TRole>;
 
 export type InferRequestBody<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
-> = InferRequestBodyInner<TCodecs, TMimeType>;
+> = InferWireBodyInner<TCodecs, TMimeType, 'serialize'>;
+
+/**
+ * The response body carried by one mime type.
+ *
+ * `'serialize'` is what a handler must return, as that side writes the response, and
+ * `'deserialize'` what a caller receives, as that side reads it.
+ */
+export type InferResponseBody<
+  TCodecs extends readonly AnyCodec[],
+  TMimeType extends string,
+  TRole extends CodecRoles,
+> = InferWireBodyInner<TCodecs, TMimeType, TRole>;
+
+/**
+ * The mime types whose codec cannot carry `TSchemaInput`, or `never` when all of them can.
+ *
+ * `TMimeTypes` may be a union, as `produces` is a list, so each codec has to be able to carry
+ * the shape on its own, so one failure is enough to error.
+ *
+ * Always pass the schema's _input_. A schema validates what arrives, so its input is the shape
+ * of the data on the network and its output only exists after validation. The role chooses whether
+ * the encode or decode of the codec gets the data on the network.
+ */
+export type MimesIncompatibleWithSchema<
+  TSchemaInput,
+  TCodecs extends readonly AnyCodec[],
+  TMimeTypes extends string,
+  TRole extends CodecRoles,
+  // `null` and `undefined` are an empty body, which is written and read without a codec, so they
+  // are ignored. If they weren't ignored, every codec would report being unable to handle the data.
+  TInput = NonNullable<TSchemaInput>,
+> = [unknown] extends [TSchemaInput]
+  ? // An unconstrained schema claims nothing about the payload, so there is nothing to disagree
+    // with. Checked before `NonNullable`, which turns `unknown` into `{}` and would have the
+    // codec answer for an empty object instead.
+    never
+  : [string] extends [TMimeTypes]
+    ? // An unresolved mime names no codec, so there is nothing to check it against. Reporting a
+      // mismatch here would fail every payload rather than the wrong ones.
+      never
+    : TMimeTypes extends string
+      ? [WidenInterfaces<TInput>] extends [
+          CodecTypeFor<FindCodecByMime<InstalledCodecs<TCodecs>, TMimeTypes>, TRole>,
+        ]
+        ? never
+        : TMimeTypes
+      : never;
 
 type InferBodyFromSchemaInner<
   TInput,
@@ -136,7 +196,7 @@ type InferBodyFromSchemaInner<
   TResolved = FindCodecByMime<InstalledCodecs<TCodecs>, TMimeType>,
 > = [TResolved] extends [never]
   ? NoMatchingCodecFoundForMime<TMimeType>
-  : [WidenInterfaces<TInput>] extends [InferCodecBody<TResolved>]
+  : [WidenInterfaces<TInput>] extends [InferCodecSerialize<TResolved>]
     ? TInput
     : BodySchemaIsIncompatibleWithCodec<TMimeType>;
 

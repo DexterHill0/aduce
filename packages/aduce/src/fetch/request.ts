@@ -11,7 +11,7 @@ import type { StandardSchemaV1 } from '@/standard-schema';
 
 import { AduceError, AduceErrorKind, normalizeError, toAduceError } from './errors';
 import { mergeHeaders } from './headers';
-import { HttpMethod, type HttpMethods } from './method';
+import { HttpMethod, isBodylessMethod, type HttpMethods } from './method';
 import { buildURL } from './url';
 import { initializePlugins, type InitializedHooks, type MergedHook } from '../plugins/registry';
 
@@ -22,16 +22,7 @@ export type RequestEnvelope<TRes = unknown> = {
 };
 
 export type ThrowFalseResult<TRes, TError = unknown> =
-  | { data: TRes; error: null }
-  | { data: null; error: AduceError<TError> };
-
-const resolveMethod = (options: AduceOptions): HttpMethods => {
-  if (options.method) {
-    return options.method;
-  }
-
-  return options.body !== undefined && options.body !== null ? HttpMethod.Post : HttpMethod.Get;
-};
+  { data: TRes; error: null } | { data: null; error: AduceError<TError> };
 
 const serializeWith = async (
   codec: AnyCodec,
@@ -357,7 +348,7 @@ export const executeRequest = async <TRes = unknown>(
   const fetchImpl = initializedOptions.customFetchImpl ?? globalThis.fetch;
   const controller = new AbortController();
   const signal = initializedOptions.signal ?? controller.signal;
-  const method = resolveMethod(initializedOptions);
+  const method = initializedOptions.method;
   const headers = mergeHeaders(initializedOptions.headers);
   const codecs = initializedOptions.codecs ?? [];
   const passthrough = initializedOptions.passthrough === true;
@@ -370,22 +361,21 @@ export const executeRequest = async <TRes = unknown>(
     initializedOptions.schemas;
   }
 
-  if (!passthrough && !initializedOptions.schemas?.response) {
-    throw new AduceError(
-      'No response schema was provided. Use `unvalidated<...>()` if you want to opt out of validation.',
-      { kind: AduceErrorKind.Validation },
-    );
-  }
-
   if (!passthrough) {
     headers.set(HttpHeader.Accept, produces.join(', '));
   }
 
-  const validatedBody = passthrough
-    ? initializedOptions.body
-    : await validateRequestBody(initializedOptions.body, initializedOptions.schemas?.body);
+  let body;
 
-  const body = await buildRequestBody(validatedBody, headers, codecs, consumes, passthrough);
+  if (isBodylessMethod(initializedOptions.method)) {
+    body = null;
+  } else {
+    const validatedBody = passthrough
+      ? initializedOptions.body
+      : await validateRequestBody(initializedOptions.body, initializedOptions.schemas?.body);
+
+    body = await buildRequestBody(validatedBody, headers, codecs, consumes, passthrough);
+  }
 
   let url: URL;
 

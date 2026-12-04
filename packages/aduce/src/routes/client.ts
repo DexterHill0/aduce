@@ -1,0 +1,255 @@
+import type { AnyCodec } from '@/codecs/types';
+import type {
+  AduceOptions,
+  AduceRequestInit,
+  BodyType,
+  CustomHeaders,
+  FetchEsque,
+  InferBody,
+  InferResponse,
+} from '@/fetch/options';
+import { executeRequest } from '@/fetch/request';
+import { buildURL } from '@/fetch/url';
+import type { AducePlugin } from '@/plugins/types';
+import type {
+  AnyRoute,
+  PassthroughRoute,
+  RouteConsumes,
+  RouteProduces,
+  SchemaRoute,
+} from '@/routes/define';
+import { defaultParamsSerializer } from '@/serializers/params';
+import type { DefaultParamsSerializer } from '@/serializers/params';
+import { defaultQuerySerializer } from '@/serializers/query';
+import type { DefaultQuerySerializer } from '@/serializers/query';
+import type {
+  AnyParamsSerializer,
+  AnyQuerySerializer,
+  InferQueryType,
+  ParamsOption,
+  Serializers,
+} from '@/serializers/types';
+import type { AnyObject, Prettify } from '@/utils/types';
+
+type RouteHeaders = CustomHeaders<Record<string, string>> | Headers;
+
+/**
+ * Config for a client which contains non-route-specific options.
+ *
+ * Must also not contain any client or sever specific options, as a client can be shared between both.
+ */
+export type ClientConfig<
+  TCodecs extends readonly AnyCodec[] = readonly [],
+  TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
+  TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
+> = AduceRequestInit & {
+  readonly baseUrl?: string;
+  /**
+   * See `{@link AduceOptions.codecs}`.
+   */
+  readonly codecs?: TCodecs;
+  readonly plugins?: readonly AducePlugin[];
+  readonly serializers?: Serializers<TQuerySerializer, TParamsSerializer>;
+  readonly headers?: RouteHeaders;
+  readonly customFetchImpl?: FetchEsque;
+};
+
+/**
+ * The erased shape or `ClientConfig`.
+ */
+type AnyClientConfig = ClientConfig<readonly AnyCodec[], AnyQuerySerializer, AnyParamsSerializer>;
+
+/**
+ * The query, param and body a caller supplies when calling a route on the client.
+ */
+export type ClientOptions<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[] = readonly [],
+  TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
+  TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
+> =
+  // If it's a passthrough route.
+  TRoute extends PassthroughRoute
+    ? Prettify<
+        // The `query` type comes from the serializer only, as there is no schema (undefined).
+        { readonly query?: InferQueryType<TQuerySerializer, undefined> } &
+          // The `body` is simply `BodyInit` as no encoding or schema narrowing occurs.
+          BodyType<TRoute['method'], BodyInit> &
+          // The `params` is based on the path and serializer input.
+          ParamsOption<TRoute['path'], TParamsSerializer>
+      >
+    : // Otherwise if it's a schema route.
+      TRoute extends SchemaRoute
+      ? Prettify<
+          // The `query` type comes from the serializer, but narrowed if the schema is provided.
+          {
+            readonly query?: InferQueryType<TQuerySerializer, TRoute['schemas']['query']>;
+          } &
+            // The `body` type is the codec selected by `consumes`, narrowed by the schema if provided.
+            BodyType<
+              TRoute['method'],
+              InferBody<TRoute['schemas']['body'], TCodecs, RouteConsumes<TRoute>>
+            > &
+            // Params is the same as passthrough.
+            ParamsOption<TRoute['path'], TParamsSerializer>
+        >
+      : never;
+
+/**
+ * What a route call resolves to.
+ *
+ * If a `{@link SchemaRoute.schemas.response}` is provided, it returns that type (as long as the
+ * output of the schema is decodable by one of the codecs matching one of the `produces` mime types)
+ * otherwise it's a union of the codecs' outputs.
+ */
+export type ClientResult<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[] = readonly [],
+> = TRoute extends PassthroughRoute
+  ? // A passthrough route does no response inspection, so it just returns `Response`.
+    Response
+  : TRoute extends SchemaRoute
+    ? // `'deserialize'` as this side reads the response, so the schema's output is what the caller
+      // gets. The schema's input is what every codec `produces` names is checked against, so whatever
+      // is in the response can be decoded into the shape the schema then validates.
+      InferResponse<
+        TRoute['schemas']['response'],
+        'deserialize',
+        TCodecs,
+        RouteProduces<TRoute>[number]
+      >
+    : never;
+
+/**
+ * The options for a single route call.
+ */
+export type CallOptions<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[] = readonly [],
+  TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
+  TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
+> = ClientOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> &
+  AduceRequestInit & {
+    readonly headers?: RouteHeaders;
+  };
+
+/**
+ * The erased shape of `CallOptions`.
+ */
+type ErasedOptions = {
+  readonly body?: unknown;
+  readonly query?: AnyObject;
+  readonly params?: Record<string, string>;
+};
+
+/**
+ * A single callable route on the client. It can be called as normal, or the property `url`
+ * on the route function can be called to return the resolve URL without calling the route
+ * itself.
+ */
+export type RouteMethod<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[] = readonly [],
+  TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
+  TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
+> = ((
+  options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>,
+) => Promise<ClientResult<TRoute, TCodecs>>) & {
+  /**
+   * Returns the URL for this route, with path params and query params resolved.
+   */
+  readonly url: (
+    options: ClientOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>,
+  ) => string;
+};
+
+/**
+ * The client containing the routes, under the names they were given.
+ */
+export type Client<
+  TRoutes extends Readonly<Record<string, AnyRoute>>,
+  TCodecs extends readonly AnyCodec[] = readonly [],
+  TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
+  TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
+> = {
+  readonly [TName in keyof TRoutes]: RouteMethod<
+    TRoutes[TName],
+    TCodecs,
+    TQuerySerializer,
+    TParamsSerializer
+  >;
+};
+
+/**
+ * If a client has no `baseUrl`, this is used otherwise `buildURL` would throw an error as it
+ * expects a base URL or absolute path.
+ */
+const RELATIVE_ORIGIN = 'https://aduce.invalid';
+
+const resolveUrl = (config: AnyClientConfig, route: AnyRoute, options: ErasedOptions): string => {
+  const url = buildURL(route.path, {
+    baseURL: config.baseUrl ?? RELATIVE_ORIGIN,
+    params: options.params,
+    query: options.query,
+    querySerializer: config.serializers?.query ?? defaultQuerySerializer,
+    paramsSerializer: config.serializers?.params ?? defaultParamsSerializer,
+  });
+
+  // If the fake origin was used, remove it as it's not a valid URL.
+  return url.origin === RELATIVE_ORIGIN ? `${url.pathname}${url.search}` : url.toString();
+};
+
+const callRoute = async (
+  config: AnyClientConfig,
+  route: AnyRoute,
+  options: ErasedOptions,
+): Promise<unknown> => {
+  const request = {
+    ...config,
+    ...options,
+    method: route.method,
+    ...(route.passthrough
+      ? { passthrough: true }
+      : {
+          schemas: {
+            response: route.schemas.response,
+          },
+          ...(route.consumes ? { consumes: route.consumes } : {}),
+          ...(route.produces ? { produces: route.produces } : {}),
+        }),
+    // `body` is `unknown` here, as only the call site knows which codec will encode it.
+  } as AduceOptions;
+
+  const envelope = await executeRequest(route.path, request);
+
+  // A passthrough route resolves to the `Response` itself.
+  return route.passthrough ? envelope.response : envelope.data;
+};
+
+/**
+ * Creates a client, which is made up of many routes. The client can share common config between
+ * all routes, such as available codecs, base URL, etc.
+ *
+ * The returned object's keys are of the same name as the routes passed in.
+ */
+export const createClient = <
+  const TRoutes extends Readonly<Record<string, AnyRoute>>,
+  const TCodecs extends readonly AnyCodec[] = readonly [],
+  TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
+  TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
+>(
+  config: ClientConfig<TCodecs, TQuerySerializer, TParamsSerializer>,
+  routes: TRoutes,
+): Client<TRoutes, TCodecs, TQuerySerializer, TParamsSerializer> => {
+  const client: Record<string, unknown> = {};
+
+  for (const [name, route] of Object.entries(routes)) {
+    const method = (options: ErasedOptions) => callRoute(config, route, options);
+
+    client[name] = Object.assign(method, {
+      url: (options: ErasedOptions) => resolveUrl(config, route, options),
+    });
+  }
+
+  return client as Client<TRoutes, TCodecs, TQuerySerializer, TParamsSerializer>;
+};

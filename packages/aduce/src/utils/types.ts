@@ -11,6 +11,11 @@ export type Prettify<T> = { [K in keyof T]: T[K] } & {};
 declare const emptyObjectMarker: unique symbol;
 export type EmptyObject = { [emptyObjectMarker]?: never };
 
+/**
+ * Contributes no keys to an intersection.
+ */
+export type NoProperties = Record<never, never>;
+
 export type AnyObject = Record<string, unknown>;
 
 /**
@@ -18,19 +23,40 @@ export type AnyObject = Record<string, unknown>;
  */
 export type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
+/**
+ * Recursively rewrites every object in `T` as a type literal.
+ *
+ * An `interface` type carries no implicit index signature, so it will fail to extend
+ * a `Record`, E.G.:
+ *
+ * ```ts
+ * interface Foo { a: string }
+ * Foo extends Record<string, string> // false
+ * ```
+ *
+ * Mapping the type produces an object literal, which does have an implicit index signature:
+ *
+ * ```ts
+ * interface Foo { a: string }
+ * WidenInterfaces<Foo> // -> { a: string }
+ * WidenInterfaces<Foo> extends Record<string, string> // true
+ * ```
+ */
 export type WidenInterfaces<T> = T extends (...args: never[]) => unknown
   ? T
-  : T extends readonly (infer TItem)[]
-    ? readonly WidenInterfaces<TItem>[]
-    : T extends object
-      ? { [K in keyof T]: WidenInterfaces<T[K]> }
-      : T;
+  : T extends object
+    ? { [K in keyof T]: WidenInterfaces<T[K]> }
+    : T;
 
+/**
+ * Recurses over a tuple to reverse it.
+ */
 export type ReverseTuple<TTuple extends readonly unknown[]> = TTuple extends readonly [
   infer THead,
   ...infer TRest,
 ]
-  ? [...ReverseTuple<TRest>, THead]
+  ? // Recurse the rest first and put the head element last, which reverses the order.
+    [...ReverseTuple<TRest>, THead]
   : [];
 
 /**

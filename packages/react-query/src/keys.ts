@@ -1,25 +1,24 @@
 import type { AnyRoute } from '@aduce/aduce';
 
-export type RouteQueryKey = readonly [
-  method: string,
-  path: string,
-  params?: unknown,
-  query?: unknown,
-];
-
 export type RouteKeyScope = {
   readonly params?: Record<string, string> | undefined;
   readonly query?: unknown;
+  readonly body?: unknown;
 };
 
+/**
+ * The method and path identify the endpoint and are unique for all routes, so they are the main
+ * keys for the cache. Anything else that should adjust the key is optional, such as a body
+ * only on a POST request.
+ */
+export type RouteQueryKey = readonly [method: string, path: string, scope?: RouteKeyScope];
+
 export const routeKey = (route: AnyRoute, scope?: RouteKeyScope): RouteQueryKey => {
-  if (scope?.query !== undefined) {
-    return [route.method, route.path, scope.params ?? null, scope.query];
+  const { params, query, body } = scope ?? {};
+
+  if (params === undefined && query === undefined && body === undefined) {
+    return [route.method, route.path];
   }
 
-  if (scope?.params !== undefined) {
-    return [route.method, route.path, scope.params];
-  }
-
-  return [route.method, route.path];
+  return [route.method, route.path, { params, query, body }];
 };

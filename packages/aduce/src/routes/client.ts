@@ -155,6 +155,11 @@ export type RouteMethod<
   options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>,
 ) => Promise<ClientResult<TRoute, TCodecs>>) & {
   /**
+   * The definition this method was bound to, so a caller holding only the method can still read
+   * the `method` and `path` that identify the endpoint.
+   */
+  readonly route: TRoute;
+  /**
    * Returns the URL for this route, with path params and query params resolved.
    */
   readonly url: (
@@ -246,6 +251,7 @@ export const createClient = <
     const method = (options: ErasedOptions) => callRoute(config, route, options);
 
     client[name] = Object.assign(method, {
+      route,
       url: (options: ErasedOptions) => resolveUrl(config, route, options),
     });
   }

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@aduce/aduce": ["../aduce/src/index.ts"]
+    },
+    "incremental": false,
+    "ignoreDeprecations": "6.0"
+  },
+  "include": ["src"]
+}

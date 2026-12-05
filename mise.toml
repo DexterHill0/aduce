@@ -1,3 +1,8 @@
+monorepo_root = true
+
+[monorepo]
+config_roots = ["packages/*"]
+
 [tools]
 node = ["26.5.0"]
 pnpm = ["11.10.0"]
@@ -11,12 +16,24 @@ run = """
 git config commit.template .gitmessage
 """
 
-[tasks."build:aduce"]
-dir = "packages/aduce"
-run = "pnpm run build"
+[tasks.build]
+description = "Build every package"
+depends = ["//packages/*:build"]
 
-[tasks."typecheck"]
-run = "pnpm -r run typecheck"
+[tasks.typecheck]
+description = "Typecheck every package"
+depends = ["//packages/*:typecheck"]
 
-[tasks."lint"]
-run = "eslint ."
+[tasks.lint]
+raw = true
+description = "Lint and check formatting across the repo"
+run = "pnpm exec biome check"
+
+[tasks."lint:fix"]
+raw = true
+description = "Apply lint and formatting fixes across the repo"
+run = "pnpm exec biome check --write"
+
+[tasks.check]
+description = "Everything that has to pass before a commit"
+depends = ["typecheck", "lint", "build"]

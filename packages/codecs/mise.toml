@@ -1,0 +1,10 @@
+[tasks.build]
+description = "Bundle the package and emit its declarations"
+run = "pnpm exec tsdown"
+sources = ["src/**/*.ts", "tsdown.config.ts", "tsconfig.json", "package.json"]
+outputs = ["dist/**"]
+
+[tasks.typecheck]
+raw = true
+description = "Typecheck the package without emitting"
+run = "pnpm exec tsc --noEmit -p tsconfig.json"

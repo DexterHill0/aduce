@@ -5,12 +5,8 @@
     "incremental": false,
     "ignoreDeprecations": "6.0",
     "paths": {
-      "@aduce/aduce": [
-        "../aduce/src/index.ts"
-      ],
-      "@/*": [
-        "../aduce/src/*"
-      ]
+      "@aduce/aduce": ["../aduce/src/index.ts"],
+      "@/*": ["../aduce/src/*"]
     }
   },
   "include": ["src"]

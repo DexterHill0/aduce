@@ -9,5 +9,5 @@ export default defineConfig({
   minify: true,
   platform: 'neutral',
   fixedExtension: false,
-  external: ['@aduce/aduce'],
+  external: ['@aduce/aduce']
 });

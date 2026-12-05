@@ -1,8 +1,8 @@
-import type { DefaultCodecs } from './builtin/defaults';
-import type { MimeMatcher, MimePattern, MimeTypeWildcard } from './mime';
-import type { AnyCodec, InferCodecSerialize, InferCodecDeserialize } from './types';
 import type { CompileError } from '../fetch/errors';
 import type { ReverseTuple, WidenInterfaces } from '../utils/types';
+import type { DefaultCodecs } from './builtin/defaults';
+import type { MimeMatcher, MimePattern, MimeTypeWildcard } from './mime';
+import type { AnyCodec, InferCodecDeserialize, InferCodecSerialize } from './types';
 
 export type NoMatchingCodecFoundForMime<TMimeType extends string> =
   CompileError<`No codec declares the mime type "${TMimeType}". Add one to the \`codecs\` option, or change \`consumes\`.`>;
@@ -91,7 +91,9 @@ type FindCodecByTier<
   // so `never` is returned.
   TCodecs extends readonly [infer THead, ...infer TRest extends readonly unknown[]]
     ? (
-        TTier extends 'exact' ? MatchesExactly<THead, TMimeType> : MatchesWildcard<THead, TMimeType>
+        TTier extends 'exact'
+          ? MatchesExactly<THead, TMimeType>
+          : MatchesWildcard<THead, TMimeType>
       ) extends true
       ? THead
       : FindCodecByTier<TRest, TMimeType, TTier>

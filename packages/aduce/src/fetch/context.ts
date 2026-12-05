@@ -1,7 +1,7 @@
+import type { AnyObject, DistributiveOmit } from '../utils/types';
 import type { AduceError } from './errors';
 import type { HttpMethods } from './method';
 import type { AduceOptions } from './options';
-import type { AnyObject, DistributiveOmit } from '../utils/types';
 
 /**
  * `body` is omitted from the options before intersecting, because by the time a context exists the

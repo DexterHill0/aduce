@@ -1,5 +1,5 @@
-import { defineCodec } from '../define';
 import { ContentType, HttpHeader } from '../../constants';
+import { defineCodec } from '../define';
 
 export const multipartFormDataCodec = defineCodec({
   id: 'aduce:core/multipart-form-data-codec',

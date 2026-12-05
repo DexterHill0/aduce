@@ -1,8 +1,8 @@
 /* eslint-disable no-restricted-syntax */
 /* generators cant be arrow functions */
 
-import { AduceError, AduceErrorKind, defineCodec } from '@aduce/aduce';
 import type { JsonValue } from '@aduce/aduce';
+import { AduceError, AduceErrorKind, defineCodec } from '@aduce/aduce';
 
 const JSON_LINES_MIME_TYPE = 'application/x-jsonlines';
 const LINE_SEPARATOR = '\n';

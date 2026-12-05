@@ -1,8 +1,13 @@
-import { defineCodec } from '../define';
 import { ContentType } from '../../constants';
+import { defineCodec } from '../define';
 
 export type JsonValue =
-  string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
+  | string
+  | number
+  | boolean
+  | null
+  | readonly JsonValue[]
+  | { readonly [key: string]: JsonValue };
 
 export const jsonCodec = defineCodec({
   id: 'aduce:core/json-codec',

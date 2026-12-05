@@ -2,18 +2,18 @@ import { passthroughCodec } from '../codecs/builtin/passthrough';
 import { findCodecForMime, getMimeType } from '../codecs/match';
 import type { AnyCodec, Codec, CodecSerializeContext } from '../codecs/types';
 import { BODYLESS_STATUS, DEFAULT_CONTENT_TYPE, DEFAULT_PRODUCES, HttpHeader } from '../constants';
-import type { ErrorContext, RequestContext } from './context';
-import type { AduceOptions } from './options';
+import { type InitializedHooks, initializePlugins, type MergedHook } from '../plugins/registry';
 import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from '../plugins/types';
 import { defaultParamsSerializer } from '../serializers/params';
 import { defaultQuerySerializer } from '../serializers/query';
 import type { StandardSchemaV1 } from '../standard-schema';
+import type { ErrorContext, RequestContext } from './context';
 
 import { AduceError, AduceErrorKind, normalizeError, toAduceError } from './errors';
 import { mergeHeaders } from './headers';
-import { HttpMethod, isBodylessMethod, type HttpMethods } from './method';
+import { HttpMethod, type HttpMethods, isBodylessMethod } from './method';
+import type { AduceOptions } from './options';
 import { buildURL } from './url';
-import { initializePlugins, type InitializedHooks, type MergedHook } from '../plugins/registry';
 
 export type RequestEnvelope<TRes = unknown> = {
   data: TRes;
@@ -22,7 +22,8 @@ export type RequestEnvelope<TRes = unknown> = {
 };
 
 export type ThrowFalseResult<TRes, TError = unknown> =
-  { data: TRes; error: null } | { data: null; error: AduceError<TError> };
+  | { data: TRes; error: null }
+  | { data: null; error: AduceError<TError> };
 
 const serializeWith = async (
   codec: AnyCodec,
@@ -365,7 +366,7 @@ export const executeRequest = async <TRes = unknown>(
     headers.set(HttpHeader.Accept, produces.join(', '));
   }
 
-  let body;
+  let body: BodyInit | null;
 
   if (isBodylessMethod(initializedOptions.method)) {
     body = null;

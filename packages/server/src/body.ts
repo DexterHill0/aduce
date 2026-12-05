@@ -1,14 +1,14 @@
+import type { AnyCodec, Codec, CodecSerializeContext, HttpStatuses } from '@aduce/aduce';
 import {
   BODYLESS_STATUS,
-  HttpStatus,
   DEFAULT_CONSUMES,
   DEFAULT_PRODUCES,
-  HttpHeader,
   findCodecForMime,
   getMimeType,
+  HttpHeader,
+  HttpStatus,
   isBodylessMethod,
 } from '@aduce/aduce';
-import type { AnyCodec, Codec, CodecSerializeContext, HttpStatuses } from '@aduce/aduce';
 
 import { parseAccept } from './accept';
 import {

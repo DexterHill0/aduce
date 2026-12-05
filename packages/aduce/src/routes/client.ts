@@ -11,17 +11,10 @@ import type {
 import { executeRequest } from '../fetch/request';
 import { buildURL } from '../fetch/url';
 import type { AducePlugin } from '../plugins/types';
-import type {
-  AnyRoute,
-  PassthroughRoute,
-  RouteConsumes,
-  RouteProduces,
-  SchemaRoute,
-} from './define';
-import { defaultParamsSerializer } from '../serializers/params';
 import type { DefaultParamsSerializer } from '../serializers/params';
-import { defaultQuerySerializer } from '../serializers/query';
+import { defaultParamsSerializer } from '../serializers/params';
 import type { DefaultQuerySerializer } from '../serializers/query';
+import { defaultQuerySerializer } from '../serializers/query';
 import type {
   AnyParamsSerializer,
   AnyQuerySerializer,
@@ -30,6 +23,13 @@ import type {
   Serializers,
 } from '../serializers/types';
 import type { AnyObject, Prettify } from '../utils/types';
+import type {
+  AnyRoute,
+  PassthroughRoute,
+  RouteConsumes,
+  RouteProduces,
+  SchemaRoute,
+} from './define';
 
 type RouteHeaders = CustomHeaders<Record<string, string>> | Headers;
 
@@ -72,9 +72,9 @@ export type ClientOptions<
   TRoute extends PassthroughRoute
     ? Prettify<
         // The `query` type comes from the serializer only, as there is no schema (undefined).
-        { readonly query?: InferQueryType<TQuerySerializer, undefined> } &
-          // The `body` is simply `BodyInit` as no encoding or schema narrowing occurs.
-          BodyType<TRoute['method'], BodyInit> &
+        {
+          readonly query?: InferQueryType<TQuerySerializer, undefined>;
+        } & BodyType<TRoute['method'], BodyInit> & // The `body` is simply `BodyInit` as no encoding or schema narrowing occurs.
           // The `params` is based on the path and serializer input.
           ParamsOption<TRoute['path'], TParamsSerializer>
       >
@@ -84,12 +84,11 @@ export type ClientOptions<
           // The `query` type comes from the serializer, but narrowed if the schema is provided.
           {
             readonly query?: InferQueryType<TQuerySerializer, TRoute['schemas']['query']>;
-          } &
+          } & BodyType<
             // The `body` type is the codec selected by `consumes`, narrowed by the schema if provided.
-            BodyType<
-              TRoute['method'],
-              InferBody<TRoute['schemas']['body'], TCodecs, RouteConsumes<TRoute>>
-            > &
+            TRoute['method'],
+            InferBody<TRoute['schemas']['body'], TCodecs, RouteConsumes<TRoute>>
+          > &
             // Params is the same as passthrough.
             ParamsOption<TRoute['path'], TParamsSerializer>
         >

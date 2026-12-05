@@ -8,5 +8,5 @@ export default defineConfig({
   clean: true,
   minify: true,
   platform: 'neutral',
-  fixedExtension: false
+  fixedExtension: false,
 });

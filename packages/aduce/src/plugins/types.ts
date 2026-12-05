@@ -5,9 +5,9 @@ import type {
   SuccessContext,
 } from '../fetch/context';
 import type { AduceOptions } from '../fetch/options';
-import type { PluginBrand } from './define';
 import type { Brand } from '../utils/brand';
 import type { ElementType, EmptyObject, UnionToIntersection } from '../utils/types';
+import type { PluginBrand } from './define';
 
 export type OnRequestHook = (
   context: RequestContext,

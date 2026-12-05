@@ -1,7 +1,7 @@
 import { AduceErrorKind, toAduceError } from '../fetch/errors';
 import type { AduceOptions } from '../fetch/options';
-import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from './types';
 import type { Mutable } from '../utils/types';
+import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from './types';
 
 export type MergedHook<T> = readonly (T | undefined)[];
 

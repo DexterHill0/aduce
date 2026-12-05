@@ -1,6 +1,7 @@
 /* eslint-disable no-restricted-syntax */
-import { HttpStatus } from '@aduce/aduce';
+
 import type { HttpStatuses, StandardSchemaV1 } from '@aduce/aduce';
+import { HttpStatus } from '@aduce/aduce';
 
 export const RouteErrorKind = {
   Validation: 'validation',

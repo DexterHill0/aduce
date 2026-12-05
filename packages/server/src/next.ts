@@ -1,9 +1,9 @@
 /* eslint-disable no-restricted-syntax */
-import { HttpHeader, HttpStatus } from '@aduce/aduce';
+
 import type { AnyCodec, AnyRoute } from '@aduce/aduce';
+import { HttpHeader, HttpStatus } from '@aduce/aduce';
 
 import { RouteError } from './errors';
-import { createRequestHandler, respondToError } from './handler';
 import type {
   HandlerArgs,
   HandlerResult,
@@ -11,6 +11,7 @@ import type {
   RouteCodecsIncompatible,
   RouteHandlerOptions,
 } from './handler';
+import { createRequestHandler, respondToError } from './handler';
 
 const PARAM_PREFIX = ':';
 

@@ -1,7 +1,6 @@
+import { DEFAULT_CODECS } from './builtin/defaults';
 import { isMimePattern, mimePatternMatches, parseMime } from './mime';
 import type { AnyCodec } from './types';
-
-import { DEFAULT_CODECS } from './builtin/defaults';
 
 export const getMimeType = (contentType: string | null | undefined): string => {
   if (!contentType) {

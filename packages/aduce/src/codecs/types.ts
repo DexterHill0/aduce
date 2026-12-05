@@ -1,6 +1,6 @@
+import type { Brand } from '../utils/brand';
 import type { CodecBrand } from './define';
 import type { MimeMatcher } from './mime';
-import type { Brand } from '../utils/brand';
 
 export type CodecSerializeContext = {
   readonly headers: Headers;

@@ -1,6 +1,6 @@
-import type { ParamsSerializer, QuerySerializerShape } from './types';
 import type { Brand } from '../utils/brand';
 import type { AnyObject } from '../utils/types';
+import type { ParamsSerializer, QuerySerializerShape } from './types';
 
 export type QuerySerializerBrand = 'aduce:query-serializer/brand';
 

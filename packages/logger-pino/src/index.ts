@@ -1,13 +1,12 @@
-import type { Logger } from 'pino';
-
 import {
-  definePlugin,
-  HttpHeader,
   type AducePlugin,
+  definePlugin,
   type ErrorContext,
+  HttpHeader,
   type RequestContext,
   type SuccessContext,
 } from '@aduce/aduce';
+import type { Logger } from 'pino';
 
 type RequestResponseToggle = {
   readonly request?: boolean;

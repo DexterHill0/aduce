@@ -103,6 +103,29 @@ const buildRequestBody = async (
   }
 };
 
+/**
+ * Adds the current pages origin to a relative URL that has the placeholder absolute origin.
+ * 
+ * Outside a browser there is no page to resolve against, but a relative URL cannot be requested
+ * anyway so that is an error.
+ */
+const resolveRequestUrl = (url: URL): URL => {
+  if (url.origin !== RELATIVE_ORIGIN) {
+    return url;
+  }
+
+  const origin = globalThis.location?.origin;
+
+  if (!origin) {
+    throw new AduceError(
+      `Cannot request "${toRequestTarget(url)}", as it has no origin. Give \`baseUrl\` an absolute URL, which is always required outside a browser.`,
+      { kind: AduceErrorKind.Http },
+    );
+  }
+
+  return new URL(`${url.pathname}${url.search}`, origin);
+};
+
 const buildRequestInit = (context: RequestContext): RequestInit => ({
   ...context,
   method: context.method as string,
@@ -381,13 +404,7 @@ export const executeRequest = async <TRes = unknown>(
   let url: URL;
 
   try {
-    url = buildURL(path, {
-      baseURL: initializedOptions?.baseUrl,
-      params: initializedOptions?.params,
-      query: initializedOptions?.query,
-      querySerializer: initializedOptions?.serializers?.query ?? defaultQuerySerializer,
-      paramsSerializer: initializedOptions?.serializers?.params ?? defaultParamsSerializer,
-    });
+    url = resolveRequestUrl(urlFor(path, initializedOptions));
   } catch (cause) {
     throw toAduceError(cause, AduceErrorKind.Network, 'Invalid URL.');
   }

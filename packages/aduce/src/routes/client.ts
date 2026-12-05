@@ -160,7 +160,12 @@ export type RouteMethod<
    */
   readonly route: TRoute;
   /**
-   * Returns the URL for this route, with path params and query params resolved.
+   * Returns the URL for this route, with path params and query params resolved. Stays relative
+   * if a relative base URL is provided.
+   *
+   * NOTE: A plugin's `init` can replace the options a request is built from. This will not apply here
+   * asit is synchronous. A plugin that rewrites `baseUrl`, `query` or the serializers will change
+   * where a call goes without changing what this returns.
    */
   readonly url: (
     options: ClientOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>,
@@ -185,25 +190,8 @@ export type Client<
 };
 
 /**
- * If a client has no `baseUrl`, this is used otherwise `buildURL` would throw an error as it
- * expects a base URL or absolute path.
  */
-const RELATIVE_ORIGIN = 'https://aduce.invalid';
-
-const resolveUrl = (config: AnyClientConfig, route: AnyRoute, options: ErasedOptions): string => {
-  const url = buildURL(route.path, {
-    baseURL: config.baseUrl ?? RELATIVE_ORIGIN,
-    params: options.params,
-    query: options.query,
-    querySerializer: config.serializers?.query ?? defaultQuerySerializer,
-    paramsSerializer: config.serializers?.params ?? defaultParamsSerializer,
-  });
-
-  // If the fake origin was used, remove it as it's not a valid URL.
-  return url.origin === RELATIVE_ORIGIN ? `${url.pathname}${url.search}` : url.toString();
-};
-
-const callRoute = async (
+const toCallOptions = (
   config: AnyClientConfig,
   route: AnyRoute,
   options: ErasedOptions,
@@ -229,6 +217,16 @@ const callRoute = async (
   // A passthrough route resolves to the `Response` itself.
   return route.passthrough ? envelope.response : envelope.data;
 };
+/**
+ * The URL a call would be sent to.
+ * 
+ * This behaves slightly differently to `resolveRequestUrl`, as that must always return a fully
+ * qualified URL, as it's what's used in the request. Instead, this is to show what the URL
+ * would be without needing to fetch it. Therefore, this will stay relative if the base URL is
+ * not provided, or the base URL is also relative.
+ */
+const resolveUrl = (config: AnyClientConfig, route: AnyRoute, options: ErasedOptions): string =>
+  toRequestTarget(urlFor(route.path, toCallOptions(config, route, options)));
 
 /**
  * Creates a client, which is made up of many routes. The client can share common config between

@@ -7,7 +7,8 @@ export type JsonValue =
   | boolean
   | null
   | readonly JsonValue[]
-  | { readonly [key: string]: JsonValue };
+  // `JSON.stringify` ignores keys with undefined values.
+  | { readonly [key: string]: JsonValue | undefined };
 
 export const jsonCodec = defineCodec({
   id: 'aduce:core/json-codec',

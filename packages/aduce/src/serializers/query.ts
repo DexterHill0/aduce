@@ -1,4 +1,4 @@
-import { defineQuerySerializer } from '@/serializers/define';
+import { defineQuerySerializer } from './define';
 
 export type QueryPrimitive = string | number | boolean;
 

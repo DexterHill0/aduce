@@ -1,6 +1,6 @@
-import type { AducePluginShape } from '@/plugins/types';
-import type { Brand } from '@/utils/brand';
-import type { EmptyObject, Prettify } from '@/utils/types';
+import type { AducePluginShape } from './types';
+import type { Brand } from '../utils/brand';
+import type { EmptyObject, Prettify } from '../utils/types';
 
 export type PluginBrand = 'aduce:plugin/brand';
 

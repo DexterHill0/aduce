@@ -1,4 +1,4 @@
-import type { CompileError } from '@/fetch/errors';
+import type { CompileError } from '../fetch/errors';
 
 /**
  * A mime type is made up of `type/subtype; parameters`

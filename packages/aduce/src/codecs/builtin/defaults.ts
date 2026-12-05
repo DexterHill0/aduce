@@ -1,8 +1,8 @@
-import { blobCodec } from '@/codecs/builtin/blob';
-import { formUrlEncodedCodec } from '@/codecs/builtin/form-urlencoded';
-import { jsonCodec } from '@/codecs/builtin/json';
-import { multipartFormDataCodec } from '@/codecs/builtin/multipart';
-import { textCodec } from '@/codecs/builtin/text';
+import { blobCodec } from './blob';
+import { formUrlEncodedCodec } from './form-urlencoded';
+import { jsonCodec } from './json';
+import { multipartFormDataCodec } from './multipart';
+import { textCodec } from './text';
 
 export const DEFAULT_CODECS = [
   jsonCodec,

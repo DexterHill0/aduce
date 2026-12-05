@@ -3,11 +3,11 @@ import type {
   RequestContext,
   ResponseContext,
   SuccessContext,
-} from '@/fetch/context';
-import type { AduceOptions } from '@/fetch/options';
-import type { PluginBrand } from '@/plugins/define';
-import type { Brand } from '@/utils/brand';
-import type { ElementType, EmptyObject, UnionToIntersection } from '@/utils/types';
+} from '../fetch/context';
+import type { AduceOptions } from '../fetch/options';
+import type { PluginBrand } from './define';
+import type { Brand } from '../utils/brand';
+import type { ElementType, EmptyObject, UnionToIntersection } from '../utils/types';
 
 export type OnRequestHook = (
   context: RequestContext,

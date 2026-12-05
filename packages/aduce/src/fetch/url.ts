@@ -3,8 +3,8 @@ import type {
   AnyQuerySerializer,
   ParamsSerializer,
   QuerySerializer,
-} from '@/serializers/types';
-import type { AnyObject } from '@/utils/types';
+} from '../serializers/types';
+import type { AnyObject } from '../utils/types';
 
 import { AduceError, AduceErrorKind } from './errors';
 

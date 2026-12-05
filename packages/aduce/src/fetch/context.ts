@@ -1,7 +1,7 @@
-import type { AduceError } from '@/fetch/errors';
-import type { HttpMethods } from '@/fetch/method';
-import type { AduceOptions } from '@/fetch/options';
-import type { AnyObject, DistributiveOmit } from '@/utils/types';
+import type { AduceError } from './errors';
+import type { HttpMethods } from './method';
+import type { AduceOptions } from './options';
+import type { AnyObject, DistributiveOmit } from '../utils/types';
 
 /**
  * `body` is omitted from the options before intersecting, because by the time a context exists the

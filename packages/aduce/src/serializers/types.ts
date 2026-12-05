@@ -1,6 +1,6 @@
-import type { CompileError } from '@/fetch/errors';
-import type { InferSchema, StandardSchemaV1 } from '@/standard-schema';
-import type { AnyObject, WidenInterfaces } from '@/utils/types';
+import type { CompileError } from '../fetch/errors';
+import type { InferSchema, StandardSchemaV1 } from '../standard-schema';
+import type { AnyObject, WidenInterfaces } from '../utils/types';
 
 /**
  * Shared shape of a query serializer, so this doesn't enforce any rules such as symmetry.

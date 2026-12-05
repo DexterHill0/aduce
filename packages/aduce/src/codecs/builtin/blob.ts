@@ -1,5 +1,5 @@
-import { defineCodec } from '@/codecs/define';
-import { ContentType } from '@/constants';
+import { defineCodec } from '../define';
+import { ContentType } from '../../constants';
 
 export const blobCodec = defineCodec({
   id: 'aduce:core/blob-codec',

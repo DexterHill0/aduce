@@ -1,4 +1,4 @@
-import type { AnyCodec } from '@/codecs/types';
+import type { AnyCodec } from '../codecs/types';
 import type {
   AduceOptions,
   AduceRequestInit,
@@ -7,29 +7,29 @@ import type {
   FetchEsque,
   InferBody,
   InferResponse,
-} from '@/fetch/options';
-import { executeRequest } from '@/fetch/request';
-import { buildURL } from '@/fetch/url';
-import type { AducePlugin } from '@/plugins/types';
+} from '../fetch/options';
+import { executeRequest } from '../fetch/request';
+import { buildURL } from '../fetch/url';
+import type { AducePlugin } from '../plugins/types';
 import type {
   AnyRoute,
   PassthroughRoute,
   RouteConsumes,
   RouteProduces,
   SchemaRoute,
-} from '@/routes/define';
-import { defaultParamsSerializer } from '@/serializers/params';
-import type { DefaultParamsSerializer } from '@/serializers/params';
-import { defaultQuerySerializer } from '@/serializers/query';
-import type { DefaultQuerySerializer } from '@/serializers/query';
+} from './define';
+import { defaultParamsSerializer } from '../serializers/params';
+import type { DefaultParamsSerializer } from '../serializers/params';
+import { defaultQuerySerializer } from '../serializers/query';
+import type { DefaultQuerySerializer } from '../serializers/query';
 import type {
   AnyParamsSerializer,
   AnyQuerySerializer,
   InferQueryType,
   ParamsOption,
   Serializers,
-} from '@/serializers/types';
-import type { AnyObject, Prettify } from '@/utils/types';
+} from '../serializers/types';
+import type { AnyObject, Prettify } from '../utils/types';
 
 type RouteHeaders = CustomHeaders<Record<string, string>> | Headers;
 

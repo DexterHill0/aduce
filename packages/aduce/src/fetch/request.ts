@@ -1,13 +1,13 @@
-import { passthroughCodec } from '@/codecs/builtin/passthrough';
-import { findCodecForMime, getMimeType } from '@/codecs/match';
-import type { AnyCodec, Codec, CodecSerializeContext } from '@/codecs/types';
-import { BODYLESS_STATUS, DEFAULT_CONTENT_TYPE, DEFAULT_PRODUCES, HttpHeader } from '@/constants';
-import type { ErrorContext, RequestContext } from '@/fetch/context';
-import type { AduceOptions } from '@/fetch/options';
-import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from '@/plugins/types';
-import { defaultParamsSerializer } from '@/serializers/params';
-import { defaultQuerySerializer } from '@/serializers/query';
-import type { StandardSchemaV1 } from '@/standard-schema';
+import { passthroughCodec } from '../codecs/builtin/passthrough';
+import { findCodecForMime, getMimeType } from '../codecs/match';
+import type { AnyCodec, Codec, CodecSerializeContext } from '../codecs/types';
+import { BODYLESS_STATUS, DEFAULT_CONTENT_TYPE, DEFAULT_PRODUCES, HttpHeader } from '../constants';
+import type { ErrorContext, RequestContext } from './context';
+import type { AduceOptions } from './options';
+import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from '../plugins/types';
+import { defaultParamsSerializer } from '../serializers/params';
+import { defaultQuerySerializer } from '../serializers/query';
+import type { StandardSchemaV1 } from '../standard-schema';
 
 import { AduceError, AduceErrorKind, normalizeError, toAduceError } from './errors';
 import { mergeHeaders } from './headers';

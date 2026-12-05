@@ -4,10 +4,7 @@
     "noEmit": true,
     "incremental": false,
     "ignoreDeprecations": "6.0",
-    "rootDir": "src",
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    "rootDir": "src"
   },
   "include": ["src"]
 }

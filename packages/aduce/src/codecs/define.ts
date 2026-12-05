@@ -1,5 +1,5 @@
-import type { LiteralMimeMatchers, MimeMatcher } from '@/codecs/mime';
-import type { Codec, CodecShape } from '@/codecs/types';
+import type { LiteralMimeMatchers, MimeMatcher } from './mime';
+import type { Codec, CodecShape } from './types';
 
 export type CodecBrand = 'aduce:codec/brand';
 

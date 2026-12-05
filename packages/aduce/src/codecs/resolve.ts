@@ -1,8 +1,8 @@
-import type { DefaultCodecs } from '@/codecs/builtin/defaults';
-import type { MimeMatcher, MimePattern, MimeTypeWildcard } from '@/codecs/mime';
-import type { AnyCodec, InferCodecSerialize, InferCodecDeserialize } from '@/codecs/types';
-import type { CompileError } from '@/fetch/errors';
-import type { ReverseTuple, WidenInterfaces } from '@/utils/types';
+import type { DefaultCodecs } from './builtin/defaults';
+import type { MimeMatcher, MimePattern, MimeTypeWildcard } from './mime';
+import type { AnyCodec, InferCodecSerialize, InferCodecDeserialize } from './types';
+import type { CompileError } from '../fetch/errors';
+import type { ReverseTuple, WidenInterfaces } from '../utils/types';
 
 export type NoMatchingCodecFoundForMime<TMimeType extends string> =
   CompileError<`No codec declares the mime type "${TMimeType}". Add one to the \`codecs\` option, or change \`consumes\`.`>;

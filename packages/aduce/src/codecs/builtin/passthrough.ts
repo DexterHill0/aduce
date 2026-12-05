@@ -1,4 +1,4 @@
-import { defineCodec } from '@/codecs/define';
+import { defineCodec } from '../define';
 
 /**
  * Passes through a body without reading it, so it's never loaded into memory.

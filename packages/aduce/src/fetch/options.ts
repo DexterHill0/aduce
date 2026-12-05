@@ -5,21 +5,21 @@ import type {
   InferResponseBody,
   MimesIncompatibleWithSchema,
   ResponseSchemaIsIncompatibleWithCodec,
-} from '@/codecs/resolve';
-import type { AnyCodec } from '@/codecs/types';
-import type { DefaultContentType } from '@/constants';
-import type { AducePlugin } from '@/plugins/types';
-import type { DefaultParamsSerializer } from '@/serializers/params';
-import type { DefaultQuerySerializer } from '@/serializers/query';
+} from '../codecs/resolve';
+import type { AnyCodec } from '../codecs/types';
+import type { DefaultContentType } from '../constants';
+import type { AducePlugin } from '../plugins/types';
+import type { DefaultParamsSerializer } from '../serializers/params';
+import type { DefaultQuerySerializer } from '../serializers/query';
 import type {
   AnyParamsSerializer,
   AnyQuerySerializer,
   InferQueryType,
   ParamsOption,
   Serializers,
-} from '@/serializers/types';
-import type { InferSchema, StandardSchemaV1 } from '@/standard-schema';
-import type { NoProperties } from '@/utils/types';
+} from '../serializers/types';
+import type { InferSchema, StandardSchemaV1 } from '../standard-schema';
+import type { NoProperties } from '../utils/types';
 
 import type { CompileError } from './errors';
 import type { HttpMethods, IsBodylessMethod } from './method';

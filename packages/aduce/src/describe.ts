@@ -1,6 +1,6 @@
-import type { AnyCodec } from '@/codecs/types';
-import type { AduceOptions } from '@/fetch/options';
-import type { AducePlugin } from '@/plugins/types';
+import type { AnyCodec } from './codecs/types';
+import type { AduceOptions } from './fetch/options';
+import type { AducePlugin } from './plugins/types';
 
 type Meta = { readonly id: string; readonly name: string; readonly description?: string };
 

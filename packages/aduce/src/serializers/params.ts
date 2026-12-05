@@ -1,4 +1,4 @@
-import { defineParamsSerializer } from '@/serializers/define';
+import { defineParamsSerializer } from './define';
 
 export const defaultParamsSerializer = defineParamsSerializer({
   id: 'aduce:core/param-serializer',

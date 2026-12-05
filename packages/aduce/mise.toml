@@ -1,2 +1,2 @@
 [tasks.build]
-run = "tsup"
+run = "tsdown"

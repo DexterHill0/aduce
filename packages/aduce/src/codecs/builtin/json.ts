@@ -1,5 +1,5 @@
-import { defineCodec } from '@/codecs/define';
-import { ContentType } from '@/constants';
+import { defineCodec } from '../define';
+import { ContentType } from '../../constants';
 
 export type JsonValue =
   string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };

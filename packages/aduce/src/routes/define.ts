@@ -1,10 +1,10 @@
-import type { DefaultContentType } from '@/constants';
-import type { CompileError } from '@/fetch/errors';
-import type { HttpMethods, IsBodylessMethod } from '@/fetch/method';
-import type { ContentNegotiation } from '@/fetch/options';
-import type { StandardSchemaV1 } from '@/standard-schema';
-import type { Brand } from '@/utils/brand';
-import type { DistributiveOmit } from '@/utils/types';
+import type { DefaultContentType } from '../constants';
+import type { CompileError } from '../fetch/errors';
+import type { HttpMethods, IsBodylessMethod } from '../fetch/method';
+import type { ContentNegotiation } from '../fetch/options';
+import type { StandardSchemaV1 } from '../standard-schema';
+import type { Brand } from '../utils/brand';
+import type { DistributiveOmit } from '../utils/types';
 
 export type RouteBrand = 'aduce:route/brand';
 

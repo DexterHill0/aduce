@@ -1,5 +1,5 @@
-import { isMimePattern, mimePatternMatches, parseMime } from '@/codecs/mime';
-import type { AnyCodec } from '@/codecs/types';
+import { isMimePattern, mimePatternMatches, parseMime } from './mime';
+import type { AnyCodec } from './types';
 
 import { DEFAULT_CODECS } from './builtin/defaults';
 

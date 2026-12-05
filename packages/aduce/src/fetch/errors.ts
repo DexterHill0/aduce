@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax -- class constructors are always function expressions under the hood */
-import type { RequestContext } from '@/fetch/context';
-import type { StandardSchemaV1 } from '@/standard-schema';
+import type { RequestContext } from './context';
+import type { StandardSchemaV1 } from '../standard-schema';
 
 export declare const ERROR_SYMBOL: unique symbol;
 

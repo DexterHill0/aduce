@@ -4,8 +4,6 @@ import type { AnyCodec, Codec, CodecSerializeContext } from '../codecs/types';
 import { BODYLESS_STATUS, DEFAULT_CONTENT_TYPE, DEFAULT_PRODUCES, HttpHeader } from '../constants';
 import { type InitializedHooks, initializePlugins, type MergedHook } from '../plugins/registry';
 import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from '../plugins/types';
-import { defaultParamsSerializer } from '../serializers/params';
-import { defaultQuerySerializer } from '../serializers/query';
 import type { StandardSchemaV1 } from '../standard-schema';
 import type { ErrorContext, RequestContext } from './context';
 
@@ -13,7 +11,7 @@ import { AduceError, AduceErrorKind, normalizeError, toAduceError } from './erro
 import { mergeHeaders } from './headers';
 import { HttpMethod, type HttpMethods, isBodylessMethod } from './method';
 import type { AduceOptions } from './options';
-import { buildURL } from './url';
+import { RELATIVE_ORIGIN, toRequestTarget, urlFor } from './url';
 
 export type RequestEnvelope<TRes = unknown> = {
   data: TRes;
@@ -21,6 +19,9 @@ export type RequestEnvelope<TRes = unknown> = {
   request: RequestContext;
 };
 
+/**
+ * What a call resolves to when `throw` is false.
+ */
 export type ThrowFalseResult<TRes, TError = unknown> =
   | { data: TRes; error: null }
   | { data: null; error: AduceError<TError> };
@@ -105,7 +106,7 @@ const buildRequestBody = async (
 
 /**
  * Adds the current pages origin to a relative URL that has the placeholder absolute origin.
- * 
+ *
  * Outside a browser there is no page to resolve against, but a relative URL cannot be requested
  * anyway so that is an error.
  */
@@ -314,7 +315,11 @@ const handleSuccessResponse = async <TRes>(
     ? await decodeResponseBody(response, context, codecs, produces, passthrough)
     : undefined;
 
-  const responseSchema = !passthrough ? context.schemas?.response : null;
+  // `RequestContext` uses `AduceOptions` with the generic defaults, which means the schemas
+  // default to `undefined`, so this is widened to the correct type.
+  const responseSchema: StandardSchemaV1 | undefined = !passthrough
+    ? (context.schemas?.response as StandardSchemaV1 | undefined)
+    : undefined;
 
   if (!responseSchema) {
     await runSuccessHooks(hooks.onSuccess, decoded, response, context);
@@ -381,10 +386,6 @@ export const executeRequest = async <TRes = unknown>(
   // defaulting to `DEFAULT_CONSUMES`.
   const consumes = passthrough ? undefined : initializedOptions.consumes;
 
-  if (!initializedOptions.passthrough) {
-    initializedOptions.schemas;
-  }
-
   if (!passthrough) {
     headers.set(HttpHeader.Accept, produces.join(', '));
   }
@@ -446,4 +447,38 @@ export const executeRequest = async <TRes = unknown>(
   }
 
   return handleErrorResponse(response, context, initialized.hooks, codecs);
+};
+
+/**
+ * Runs a request end-to-end.
+ *
+ * A passthrough call gets a plain the `Response`, a `throw: false` call gets the error in hand
+ * rather than thrown, and anything else gets the codec-decoded data.
+ *
+ * Both a one-off `fetch` and a client route call this function.
+ */
+export const resolveCall = async (path: string, options: AduceOptions): Promise<unknown> => {
+  if (options.passthrough === true) {
+    const envelope = await executeRequest(path, options);
+
+    return envelope.response;
+  }
+
+  if (options.throw === false) {
+    try {
+      const envelope = await executeRequest(path, options);
+
+      return { data: envelope.data, error: null };
+    } catch (error) {
+      if (error instanceof AduceError) {
+        return { data: null, error };
+      }
+
+      throw error;
+    }
+  }
+
+  const envelope = await executeRequest(path, options);
+
+  return envelope.data;
 };

@@ -12,6 +12,7 @@ export { defineCodec } from './codecs/define';
 export { findCodecForMime, getMimeType } from './codecs/match';
 export type {
   IsWidenedMatcher,
+  IsWidenedMime,
   LiteralMimeMatchers,
   MimeMatcher,
   MimeMatchersMustBeLiteral,
@@ -19,6 +20,7 @@ export type {
   MimeSubtypeMatcher,
   MimeSubtypeWildcard,
   MimeTypeMatcher,
+  MimeTypesMustBeLiteral,
   MimeTypeWildcard,
   ParsedMime,
 } from './codecs/mime';
@@ -71,7 +73,7 @@ export type {
 export type { AduceErrorKinds, AduceErrorOptions, CompileError } from './fetch/errors';
 export { AduceError, AduceErrorKind, normalizeError } from './fetch/errors';
 export { mergeHeaders } from './fetch/headers';
-export type { AduceFetchFunction, AduceFetchOptions, AduceFetchRawFunction } from './fetch/impl';
+export type { AduceFetchFunction, AduceFetchRawFunction } from './fetch/impl';
 export { fetch } from './fetch/impl';
 export type { BodylessMethods, HttpMethods, IsBodylessMethod } from './fetch/method';
 export { BODYLESS_METHOD, HttpMethod, isBodylessMethod } from './fetch/method';
@@ -79,17 +81,21 @@ export type {
   AduceOptions,
   AduceRequestInit,
   AduceSchemas,
+  CallResult,
   CommonHeaders,
   ContentNegotiation,
   CustomHeaders,
   FetchEsque,
+  HeadersFor,
   InferBody,
   InferErrorDetails,
   InferResponse,
+  SchemaFields,
 } from './fetch/options';
 export type { RequestEnvelope, ThrowFalseResult } from './fetch/request';
 export { executeRequest } from './fetch/request';
-export type { BuildUrlOptions } from './fetch/url';
+export type { BuildUrlOptions, UrlSource } from './fetch/url';
+export { RELATIVE_ORIGIN, toRequestTarget, urlFor } from './fetch/url';
 export type { DefinePluginOptions, PluginBrand } from './plugins/define';
 export { definePlugin } from './plugins/define';
 export type {
@@ -104,16 +110,23 @@ export type {
   ClientConfig,
   ClientOptions,
   ClientResult,
+  ClientSafeResult,
+  RouteErrorDetails,
   RouteMethod,
 } from './routes/client';
 export { createClient } from './routes/client';
 export type {
   AnyRoute,
+  IsPassthroughRoute,
   PassthroughRoute,
   PathOperation,
   RouteBodyNotAllowedForMethod,
+  RouteBodySchema,
   RouteConsumes,
+  RouteErrorSchema,
   RouteProduces,
+  RouteQuerySchema,
+  RouteResponseSchema,
   RouteShape,
   RoutesForPath,
   SchemaRoute,

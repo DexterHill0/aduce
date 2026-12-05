@@ -2,15 +2,17 @@ import type {
   AnyCodec,
   AnyQuerySerializer,
   AnyRoute,
+  CallResult,
   CompileError,
   HttpStatuses,
   InferPathParams,
-  InferResponse,
   InferSchema,
+  IsPassthroughRoute,
   MimesIncompatibleWithSchema,
   PassthroughRoute,
   RouteConsumes,
   RouteProduces,
+  RouteResponseSchema,
   SchemaRoute,
   StandardSchemaV1,
 } from '@aduce/aduce';
@@ -36,19 +38,19 @@ export type HandlerArgs<TRoute extends AnyRoute> = TRoute extends PassthroughRou
       }>
     : never;
 
+/**
+ * `'serialize'` because a handler writes the response, so it returns the schema's input.
+ */
 export type HandlerResult<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[] = readonly [],
-> = TRoute extends PassthroughRoute
-  ? Response
-  : TRoute extends SchemaRoute
-    ? InferResponse<
-        TRoute['schemas']['response'],
-        'serialize',
-        TCodecs,
-        RouteProduces<TRoute>[number]
-      >
-    : never;
+> = CallResult<
+  IsPassthroughRoute<TRoute>,
+  RouteResponseSchema<TRoute>,
+  TCodecs,
+  RouteProduces<TRoute>[number],
+  'serialize'
+>;
 
 type ConsumesMismatch<
   TRoute extends SchemaRoute,

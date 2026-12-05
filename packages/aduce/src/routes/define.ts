@@ -1,8 +1,7 @@
 import type { DefaultContentType } from '../constants';
 import type { CompileError } from '../fetch/errors';
 import type { HttpMethods, IsBodylessMethod } from '../fetch/method';
-import type { ContentNegotiation } from '../fetch/options';
-import type { StandardSchemaV1 } from '../standard-schema';
+import type { ContentNegotiation, SchemaFields } from '../fetch/options';
 import type { Brand } from '../utils/brand';
 import type { DistributiveOmit } from '../utils/types';
 
@@ -18,25 +17,20 @@ export type SchemaRoute<TMethod extends HttpMethods = HttpMethods> = ContentNego
   readonly method: TMethod;
   readonly passthrough?: false;
   /**
-   * The shape of each payload. A schema is validated by whichever side receives what it describes,
-   * so each one runs once per request rather than twice on the request and response..
+   * The shape of each payload. See `{@link SchemaFields}`.
    */
-  readonly schemas: {
-    /**
-     * Used on the client to type `body`. Used on the handler (if there is one) as validation.
-     *
-     */
-    readonly body?: StandardSchemaV1;
-    /**
-     * Used on the client to type `query`. Used on the handler (if there is one) as validation.
-     */
-    readonly query?: StandardSchemaV1;
-    /**
-     * Validated on the client. Used on the handler (if there is one) as the return type.
-     */
-    readonly response?: StandardSchemaV1;
-  };
+  readonly schemas: SchemaFields;
 };
+
+export type IsPassthroughRoute<TRoute> = TRoute extends PassthroughRoute ? true : false;
+
+type RouteSchema<TRoute, TField extends keyof SchemaFields> = TRoute extends SchemaRoute
+  ? TRoute['schemas'][TField]
+  : undefined;
+export type RouteBodySchema<TRoute> = RouteSchema<TRoute, 'body'>;
+export type RouteQuerySchema<TRoute> = RouteSchema<TRoute, 'query'>;
+export type RouteResponseSchema<TRoute> = RouteSchema<TRoute, 'response'>;
+export type RouteErrorSchema<TRoute> = RouteSchema<TRoute, 'error'>;
 
 /**
  * A route with no payload. Query params and body are not decoded or validated. The return
@@ -68,8 +62,11 @@ export type RouteConsumes<TRoute extends SchemaRoute> = TRoute['consumes'] exten
 
 /**
  * Returns the array of mime types of a route's `produces`.
+ *
+ * Accepts any route so all route kinds can share the type. However, a passthrough route
+ * declares none, so the default returned is unused.
  */
-export type RouteProduces<TRoute extends SchemaRoute> = TRoute['produces'] extends readonly string[]
+export type RouteProduces<TRoute> = TRoute extends { readonly produces: readonly string[] }
   ? TRoute['produces']
   : // Defaults to JSON if unspecified.
     readonly [DefaultContentType];

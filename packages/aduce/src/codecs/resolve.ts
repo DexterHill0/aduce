@@ -1,7 +1,13 @@
 import type { CompileError } from '../fetch/errors';
 import type { ReverseTuple, WidenInterfaces } from '../utils/types';
 import type { DefaultCodecs } from './builtin/defaults';
-import type { MimeMatcher, MimePattern, MimeTypeWildcard } from './mime';
+import type {
+  IsWidenedMime,
+  MimeMatcher,
+  MimePattern,
+  MimeTypesMustBeLiteral,
+  MimeTypeWildcard,
+} from './mime';
 import type { AnyCodec, InferCodecDeserialize, InferCodecSerialize } from './types';
 
 export type NoMatchingCodecFoundForMime<TMimeType extends string> =
@@ -130,7 +136,7 @@ type CodecTypeFor<TCodec, TRole extends CodecRoles> = TRole extends 'serialize'
   ? InferCodecSerialize<TCodec>
   : InferCodecDeserialize<TCodec>;
 
-type InferWireBodyInner<
+type InferBodyChecked<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
   TRole extends CodecRoles,
@@ -139,10 +145,25 @@ type InferWireBodyInner<
   ? NoMatchingCodecFoundForMime<TMimeType>
   : CodecTypeFor<TResolved, TRole>;
 
+/**
+ * Return a compile error if a mime type of `consumes` or `produces` was widened.
+ *
+ * Checked here because this is shared between all sides, so it removes the need
+ * for duplicate checks.
+ */
+type InferBodyInner<
+  TCodecs extends readonly AnyCodec[],
+  TMimeType extends string,
+  TRole extends CodecRoles,
+> =
+  IsWidenedMime<TMimeType> extends true
+    ? MimeTypesMustBeLiteral
+    : InferBodyChecked<TCodecs, TMimeType, TRole>;
+
 export type InferRequestBody<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
-> = InferWireBodyInner<TCodecs, TMimeType, 'serialize'>;
+> = InferBodyInner<TCodecs, TMimeType, 'serialize'>;
 
 /**
  * The response body carried by one mime type.
@@ -154,7 +175,7 @@ export type InferResponseBody<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
   TRole extends CodecRoles,
-> = InferWireBodyInner<TCodecs, TMimeType, TRole>;
+> = InferBodyInner<TCodecs, TMimeType, TRole>;
 
 /**
  * The mime types whose codec cannot carry `TSchemaInput`, or `never` when all of them can.
@@ -175,13 +196,14 @@ export type MimesIncompatibleWithSchema<
   // are ignored. If they weren't ignored, every codec would report being unable to handle the data.
   TInput = NonNullable<TSchemaInput>,
 > = [unknown] extends [TSchemaInput]
-  ? // An unconstrained schema claims nothing about the payload, so there is nothing to disagree
-    // with. Checked before `NonNullable`, which turns `unknown` into `{}` and would have the
-    // codec answer for an empty object instead.
+  ? // Checks against `TSchemaInput` rather than `TInput` as `NonNullable` turns `unknown` into `{}`
+    // which would have a codec report the wrong output type.
+    // If the schema input is `unknown`, the output of any codec will be assignable to it, so there
+    // is no error.
     never
   : [string] extends [TMimeTypes]
-    ? // An unresolved mime names no codec, so there is nothing to check it against. Reporting a
-      // mismatch here would fail every payload rather than the wrong ones.
+    ? // If a mime was widened to a string, return a never as it won't properly match any codecs.
+      // Returning an error here would fail every payload rather than only the broken ones.
       never
     : TMimeTypes extends string
       ? [WidenInterfaces<TInput>] extends [

@@ -1,3 +1,4 @@
+import type { MimeTypesMustBeLiteral } from '../codecs/mime';
 import type {
   CodecRoles,
   InferBodyFromSchema,
@@ -45,6 +46,18 @@ export type CommonHeaders = {
 
 export type CustomHeaders<THeaders extends Record<string, string> = Record<string, never>> =
   CommonHeaders & Readonly<THeaders> & Readonly<Record<string, string | undefined>>;
+
+/**
+ * Headers for a passthrough request. No headers are forbidden here, as a passthrough does
+ * not deal with codecs.
+ */
+type PassthroughHeaders = Readonly<Record<string, string | undefined>>;
+
+export type HeadersFor<TPassthrough extends boolean> = TPassthrough extends true
+  ? // Passthrough uses plain headers.
+    PassthroughHeaders | Headers
+  : // Otherwise use the custom headers with forbidden options to prevent collisions with codecs.
+    CustomHeaders<Record<string, string>> | Headers;
 
 export type FetchEsque = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
@@ -97,21 +110,52 @@ export type NegotiationFor<
     ? NoProperties
     : Pick<ContentNegotiation<TConsumes>, 'consumes'>);
 
+/**
+ * The schemas for all the data in a network request.
+ *
+ * A schema is validated by whichever side receives what it describes, so each one runs once per
+ * request rather than twice on the request and the response.
+ */
+export type SchemaFields<
+  TBodySchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,
+  TResponseSchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,
+  TQuerySchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,
+  TErrorSchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,
+> = {
+  /**
+   * Used on the client to type `body`. Used on the handler (if there is one) as validation.
+   */
+  readonly body?: TBodySchema;
+  /**
+   * Used on the client to type `query`. Used on the handler (if there is one) as validation.
+   */
+  readonly query?: TQuerySchema;
+  /**
+   * Validated on the client. Used on the handler (if there is one) as the return type.
+   */
+  readonly response?: TResponseSchema;
+  /**
+   * Parsed into `AduceError.details` when a request fails. Only observable in the types on a
+   * call made with `throw: false`, since a thrown error is not part of a return type.
+   */
+  readonly error?: TErrorSchema;
+};
+
+/**
+ * `body` is dropped for a method that sends none, so declaring one is not merely unused but
+ * unassignable.
+ */
 export type AduceSchemas<
   TMethod extends HttpMethods = HttpMethods,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
-  TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TResponseSchema extends StandardSchemaV1 | undefined = undefined,
   TQuerySchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,
   TErrorSchema extends StandardSchemaV1 | undefined = undefined,
-> = {
-  readonly query?: TQuerySchema;
-  readonly response: TResponseSchema;
-  readonly error?: TErrorSchema;
-} & (IsBodylessMethod<TMethod> extends true
-  ? NoProperties
-  : {
-      readonly body?: TBodySchema;
-    });
+  TFields = SchemaFields<TBodySchema, TResponseSchema, TQuerySchema, TErrorSchema>,
+> = Pick<TFields, Extract<'query' | 'response' | 'error', keyof TFields>> &
+  (IsBodylessMethod<TMethod> extends true
+    ? NoProperties
+    : Pick<TFields, Extract<'body', keyof TFields>>);
 
 export type InferErrorDetails<TErrorSchema extends StandardSchemaV1 | undefined> =
   TErrorSchema extends StandardSchemaV1 ? InferSchema<TErrorSchema, 'output'> : unknown;
@@ -162,9 +206,33 @@ export type InferResponse<
   TMimeTypes extends string,
 > = TResponseSchema extends StandardSchemaV1
   ? InferResponseInner<TResponseSchema, TRole, TCodecs, TMimeTypes>
-  : TMimeTypes extends string
-    ? InferResponseBody<TCodecs, TMimeTypes, TRole>
-    : never;
+  : // Check if the mime type(s) were widened. Non-distributive otherwise it would always return
+    // an error since a the check would distribute over a valid string union, which would pass.
+    // Without the check, a widened mime would match every codec, giving the wrong return type.
+    [string] extends [TMimeTypes]
+    ? MimeTypesMustBeLiteral
+    : {
+        // Map over `TMimeTypes` as it's a union. Essentially reimplementing distributivity.
+        readonly [TMimeType in TMimeTypes]: InferResponseBody<TCodecs, TMimeType, TRole>;
+      }[TMimeTypes];
+
+/**
+ * What a network request resolves to. Used in the one-off fetch, a route call's return value,
+ * and a handler's return value.
+ *
+ * The role is the only difference between the usages. A caller reading a response gets the
+ * schema's output, while a handler creating the response gets its input.
+ */
+export type CallResult<
+  TPassthrough extends boolean,
+  TResponseSchema extends StandardSchemaV1 | undefined,
+  TCodecs extends readonly AnyCodec[],
+  TMimeTypes extends string,
+  TRole extends CodecRoles = 'deserialize',
+> = TPassthrough extends true
+  ? // A passthrough call returns the response itself, as nothing gets decoded for it to return.
+    Response
+  : InferResponse<TResponseSchema, TRole, TCodecs, TMimeTypes>;
 
 export type BodyType<TMethod extends HttpMethods, TBody> =
   IsBodylessMethod<TMethod> extends true
@@ -186,7 +254,7 @@ export type NonPassthroughOptions<
   TMethod extends HttpMethods = HttpMethods,
   TConsumes extends string = DefaultContentType,
   TProduces extends readonly [string, ...string[]] = readonly [string, ...string[]],
-  TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TResponseSchema extends StandardSchemaV1 | undefined = undefined,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
   TErrorSchema extends StandardSchemaV1 | undefined = undefined,
   TQuerySchema extends StandardSchemaV1 | undefined = undefined,
@@ -210,7 +278,7 @@ export type AduceOptions<
   TConsumes extends string = DefaultContentType,
   TProduces extends readonly [string, ...string[]] = readonly [string, ...string[]],
   TCodecs extends readonly AnyCodec[] = readonly [],
-  TResponseSchema extends StandardSchemaV1 = StandardSchemaV1,
+  TResponseSchema extends StandardSchemaV1 | undefined = undefined,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
   TErrorSchema extends StandardSchemaV1 | undefined = undefined,
   TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
@@ -225,7 +293,7 @@ export type AduceOptions<
     readonly serializers?: Serializers<TQuerySerializer, TParamsSerializer>;
     readonly plugins?: readonly AducePlugin[];
     readonly baseUrl?: string;
-    readonly headers?: CustomHeaders<Record<string, string>> | Headers;
+    readonly headers?: HeadersFor<TPassthrough>;
     readonly query?: InferQueryType<TQuerySerializer, TQuerySchema>;
     readonly method: TMethod;
     /**

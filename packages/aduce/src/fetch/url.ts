@@ -69,7 +69,6 @@ export const buildURL = (path: string, options: BuildUrlOptions): URL => {
   return url;
 };
 
-
 export type UrlSource = {
   readonly baseUrl?: string;
   readonly params?: Record<string, string> | undefined;

@@ -3,18 +3,18 @@ import type {
   AduceOptions,
   AduceRequestInit,
   BodyType,
-  CustomHeaders,
+  CallResult,
   FetchEsque,
+  HeadersFor,
   InferBody,
-  InferResponse,
+  InferErrorDetails,
 } from '../fetch/options';
-import { executeRequest } from '../fetch/request';
-import { buildURL } from '../fetch/url';
+import type { ThrowFalseResult } from '../fetch/request';
+import { resolveCall } from '../fetch/request';
+import { toRequestTarget, urlFor } from '../fetch/url';
 import type { AducePlugin } from '../plugins/types';
 import type { DefaultParamsSerializer } from '../serializers/params';
-import { defaultParamsSerializer } from '../serializers/params';
 import type { DefaultQuerySerializer } from '../serializers/query';
-import { defaultQuerySerializer } from '../serializers/query';
 import type {
   AnyParamsSerializer,
   AnyQuerySerializer,
@@ -25,13 +25,26 @@ import type {
 import type { AnyObject, Prettify } from '../utils/types';
 import type {
   AnyRoute,
+  IsPassthroughRoute,
   PassthroughRoute,
   RouteConsumes,
+  RouteErrorSchema,
   RouteProduces,
+  RouteResponseSchema,
   SchemaRoute,
 } from './define';
 
-type RouteHeaders = CustomHeaders<Record<string, string>> | Headers;
+/**
+ * `false` prevents forbidden headers, such as `Content-Type` from being specified.
+ * A client's config is shared by every route on it, so it cannot know whether those headers are
+ * allowed, so it forbids them as the stricter choice.
+ */
+type ClientHeaders = HeadersFor<false>;
+
+/**
+ * Normal headers keyed on the type of route.
+ */
+type RouteHeaders<TRoute extends AnyRoute> = HeadersFor<IsPassthroughRoute<TRoute>>;
 
 /**
  * Config for a client which contains non-route-specific options.
@@ -50,7 +63,7 @@ export type ClientConfig<
   readonly codecs?: TCodecs;
   readonly plugins?: readonly AducePlugin[];
   readonly serializers?: Serializers<TQuerySerializer, TParamsSerializer>;
-  readonly headers?: RouteHeaders;
+  readonly headers?: ClientHeaders;
   readonly customFetchImpl?: FetchEsque;
 };
 
@@ -104,20 +117,12 @@ export type ClientOptions<
 export type ClientResult<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[] = readonly [],
-> = TRoute extends PassthroughRoute
-  ? // A passthrough route does no response inspection, so it just returns `Response`.
-    Response
-  : TRoute extends SchemaRoute
-    ? // `'deserialize'` as this side reads the response, so the schema's output is what the caller
-      // gets. The schema's input is what every codec `produces` names is checked against, so whatever
-      // is in the response can be decoded into the shape the schema then validates.
-      InferResponse<
-        TRoute['schemas']['response'],
-        'deserialize',
-        TCodecs,
-        RouteProduces<TRoute>[number]
-      >
-    : never;
+> = CallResult<
+  IsPassthroughRoute<TRoute>,
+  RouteResponseSchema<TRoute>,
+  TCodecs,
+  RouteProduces<TRoute>[number]
+>;
 
 /**
  * The options for a single route call.
@@ -129,13 +134,30 @@ export type CallOptions<
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
 > = ClientOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> &
   AduceRequestInit & {
-    readonly headers?: RouteHeaders;
+    readonly headers?: RouteHeaders<TRoute>;
   };
+
+/**
+ * Returns the type that `{@link AduceError.details}` will contain.
+ * `unknown` when the route declares none, which is also what a passthrough returns as it can never throw.
+ */
+export type RouteErrorDetails<TRoute extends AnyRoute> = TRoute extends PassthroughRoute
+  ? unknown
+  : InferErrorDetails<RouteErrorSchema<TRoute>>;
+
+/**
+ * See `{@link ThrowFalseResult}`.
+ */
+export type ClientSafeResult<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[] = readonly [],
+> = ThrowFalseResult<ClientResult<TRoute, TCodecs>, RouteErrorDetails<TRoute>>;
 
 /**
  * The erased shape of `CallOptions`.
  */
 type ErasedOptions = {
+  readonly throw?: boolean;
   readonly body?: unknown;
   readonly query?: AnyObject;
   readonly params?: Record<string, string>;
@@ -151,9 +173,27 @@ export type RouteMethod<
   TCodecs extends readonly AnyCodec[] = readonly [],
   TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
-> = ((
-  options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>,
-) => Promise<ClientResult<TRoute, TCodecs>>) & {
+> = {
+  /**
+   * `throw: false` hands back the error instead of throwing it, so a route's `error` schema shows
+   * up in the result.
+   *
+   * Declared first because `Parameters` and `ReturnType` resolve to the last overload, which has
+   * to be the throwing form as that is the default. `@aduce/react-query` reads both of those to
+   * type a hook's options and data, and flipping the order retypes every one of them to the
+   * `throw: false` envelope without erroring here.
+   */
+  (
+    options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> & {
+      readonly throw: false;
+    },
+  ): Promise<ClientSafeResult<TRoute, TCodecs>>;
+  (
+    options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> & {
+      readonly throw?: true;
+    },
+  ): Promise<ClientResult<TRoute, TCodecs>>;
+} & {
   /**
    * The definition this method was bound to, so a caller holding only the method can still read
    * the `method` and `path` that identify the endpoint.
@@ -164,7 +204,7 @@ export type RouteMethod<
    * if a relative base URL is provided.
    *
    * NOTE: A plugin's `init` can replace the options a request is built from. This will not apply here
-   * asit is synchronous. A plugin that rewrites `baseUrl`, `query` or the serializers will change
+   * as it is synchronous. A plugin that rewrites `baseUrl`, `query` or the serializers will change
    * where a call goes without changing what this returns.
    */
   readonly url: (
@@ -189,14 +229,12 @@ export type Client<
   >;
 };
 
-/**
- */
 const toCallOptions = (
   config: AnyClientConfig,
   route: AnyRoute,
   options: ErasedOptions,
-): Promise<unknown> => {
-  const request = {
+): AduceOptions =>
+  ({
     ...config,
     ...options,
     method: route.method,
@@ -205,21 +243,23 @@ const toCallOptions = (
       : {
           schemas: {
             response: route.schemas.response,
+            error: route.schemas.error,
           },
           ...(route.consumes ? { consumes: route.consumes } : {}),
           ...(route.produces ? { produces: route.produces } : {}),
         }),
     // `body` is `unknown` here, as only the call site knows which codec will encode it.
-  } as AduceOptions;
+  }) as AduceOptions;
 
-  const envelope = await executeRequest(route.path, request);
+const callRoute = (
+  config: AnyClientConfig,
+  route: AnyRoute,
+  options: ErasedOptions,
+): Promise<unknown> => resolveCall(route.path, toCallOptions(config, route, options));
 
-  // A passthrough route resolves to the `Response` itself.
-  return route.passthrough ? envelope.response : envelope.data;
-};
 /**
  * The URL a call would be sent to.
- * 
+ *
  * This behaves slightly differently to `resolveRequestUrl`, as that must always return a fully
  * qualified URL, as it's what's used in the request. Instead, this is to show what the URL
  * would be without needing to fetch it. Therefore, this will stay relative if the base URL is

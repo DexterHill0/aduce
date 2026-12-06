@@ -1,5 +1,5 @@
-import type { CompileError } from '../fetch/errors';
 import type { InferSchema, StandardSchemaV1 } from '../standard-schema';
+import type { CompileError } from '../utils/compile-error';
 import type { AnyObject, WidenInterfaces } from '../utils/types';
 
 /**
@@ -33,7 +33,7 @@ export type QuerySerializer<
  */
 export type AnyQuerySerializer = QuerySerializerShape<never, unknown>;
 
-export type InferQuerySerializerInput<TQuerySerializer extends AnyQuerySerializer> = Parameters<
+type InferQuerySerializerInput<TQuerySerializer extends AnyQuerySerializer> = Parameters<
   TQuerySerializer['encode']
 >[0];
 
@@ -41,7 +41,7 @@ export type InferQuerySerializerOutput<TQuerySerializer extends AnyQuerySerializ
   TQuerySerializer['decode']
 >;
 
-export type QuerySchemaIsIncompatibleWithSerializer =
+type QuerySchemaIsIncompatibleWithSerializer =
   CompileError<'The query schema describes a shape the query serializer cannot encode. Either change the schema, or supply a serializer whose `encode` accepts it. A serializer passed as `AnyQuerySerializer` encodes nothing, so take a type parameter constrained to it instead.'>;
 
 /**
@@ -87,7 +87,7 @@ export type Serializers<
 };
 
 /** Read off `encode` for the same reason as the query serializer's input. */
-export type InferParamsSerializerInput<TParamsSerializer extends AnyParamsSerializer> = Parameters<
+type InferParamsSerializerInput<TParamsSerializer extends AnyParamsSerializer> = Parameters<
   TParamsSerializer['encode']
 >[1];
 
@@ -110,10 +110,7 @@ type PathParams<TUrl extends string, TParams = never> =
 
 export type InferPathParams<TUrl extends string> = PathParams<TUrl>;
 
-export type InferPathParamRecord<
-  TParamsSerializer extends AnyParamsSerializer,
-  TParams extends string,
-> =
+type InferPathParamRecord<TParamsSerializer extends AnyParamsSerializer, TParams extends string> =
   // If the param serializer is a record, infer the value type so it allows more
   // than just strings.
   InferParamsSerializerInput<TParamsSerializer> extends Record<string, infer TValue>

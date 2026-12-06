@@ -1,12 +1,7 @@
 /* eslint-disable no-restricted-syntax -- class constructors are always function expressions under the hood */
 
+import type { RequestContext } from '../plugins/context';
 import type { StandardSchemaV1 } from '../standard-schema';
-import type { RequestContext } from './context';
-
-export declare const ERROR_SYMBOL: unique symbol;
-
-// Errors used in types. The symbol makes the object impossible to create.
-export type CompileError<T> = { readonly [ERROR_SYMBOL]: T };
 
 export const AduceErrorKind = {
   Http: 'http',
@@ -75,7 +70,7 @@ export const toAduceError = (
   });
 };
 
-export type HttpErrorCause = {
+type HttpErrorCause = {
   kind: 'http';
   request: RequestContext;
   response: Response;
@@ -83,20 +78,20 @@ export type HttpErrorCause = {
   errorSchema: StandardSchemaV1 | undefined;
 };
 
-export type ResponseValidationErrorCause = {
+type ResponseValidationErrorCause = {
   kind: 'validation';
   request: RequestContext;
   response: Response;
   issues: readonly StandardSchemaV1.Issue[];
 };
 
-export type NetworkErrorCause = {
+type NetworkErrorCause = {
   kind: 'network';
   request: RequestContext;
   cause: unknown;
 };
 
-export type ErrorCause = HttpErrorCause | ResponseValidationErrorCause | NetworkErrorCause;
+type ErrorCause = HttpErrorCause | ResponseValidationErrorCause | NetworkErrorCause;
 
 const normalizeHttpError = async (cause: HttpErrorCause): Promise<AduceError> => {
   const { request, response, decodedBody, errorSchema } = cause;

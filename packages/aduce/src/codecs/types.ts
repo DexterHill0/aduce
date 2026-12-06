@@ -43,7 +43,7 @@ export type Codec<
  *
  * Uses `CodecShape` as `never` and `unknown` are not symmetric.
  */
-export type AnyCodecShape = CodecShape<never, unknown>;
+type AnyCodecShape = CodecShape<never, unknown>;
 
 export type AnyCodec = Brand<CodecBrand, AnyCodecShape>;
 

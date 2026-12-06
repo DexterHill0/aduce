@@ -1,4 +1,4 @@
-import type { CompileError } from '../fetch/errors';
+import type { CompileError } from '../utils/compile-error';
 import type { ReverseTuple, WidenInterfaces } from '../utils/types';
 import type { DefaultCodecs } from './builtin/defaults';
 import type {
@@ -105,10 +105,7 @@ type FindCodecByTier<
       : FindCodecByTier<TRest, TMimeType, TTier>
     : never;
 
-export type InstalledCodecs<TCodecs extends readonly AnyCodec[]> = readonly [
-  ...DefaultCodecs,
-  ...TCodecs,
-];
+type InstalledCodecs<TCodecs extends readonly AnyCodec[]> = readonly [...DefaultCodecs, ...TCodecs];
 
 // These are duplicated so some of the generics can be "cached" privately.
 // That is, we can use an extra generic to resolve a value only once, rather
@@ -121,7 +118,7 @@ type FindCodecByMimeInner<
   TExact = FindCodecByTier<TReversed, TMimeType, 'exact'>,
 > = [TExact] extends [never] ? FindCodecByTier<TReversed, TMimeType, 'pattern'> : TExact;
 
-export type FindCodecByMime<
+type FindCodecByMime<
   TCodecs extends readonly unknown[],
   TMimeType extends string,
 > = FindCodecByMimeInner<TCodecs, TMimeType>;
@@ -160,7 +157,7 @@ type InferBodyInner<
     ? MimeTypesMustBeLiteral
     : InferBodyChecked<TCodecs, TMimeType, TRole>;
 
-export type InferRequestBody<
+export type InferCodecBody<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
 > = InferBodyInner<TCodecs, TMimeType, 'serialize'>;
@@ -171,7 +168,7 @@ export type InferRequestBody<
  * `'serialize'` is what a handler must return, as that side writes the response, and
  * `'deserialize'` what a caller receives, as that side reads it.
  */
-export type InferResponseBody<
+export type InferCodecResponse<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
   TRole extends CodecRoles,
@@ -224,7 +221,7 @@ type InferBodyFromSchemaInner<
     ? TInput
     : BodySchemaIsIncompatibleWithCodec<TMimeType>;
 
-export type InferBodyFromSchema<
+export type InferSchemaBody<
   TInput,
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,

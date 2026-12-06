@@ -1,7 +1,7 @@
 import {
-  type AducePlugin,
   definePlugin,
   type ErrorContext,
+  type FetchPlugin,
   HttpHeader,
   type RequestContext,
   type SuccessContext,
@@ -182,7 +182,7 @@ const getErrorLogFields = (
 /**
  * Logs structured request lifecycle events through a Pino logger.
  */
-export const pinoLogger = (options: PinoLoggerOptions): AducePlugin => {
+export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
   const timings = new WeakMap<object, RequestLogState>();
   const maxPreviewLength = options.maxPreviewLength ?? 150;
   const requestIdHeader = options.requestIdHeader ?? false;

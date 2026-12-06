@@ -1,4 +1,4 @@
-import type { CompileError } from '../fetch/errors';
+import type { CompileError } from '../utils/compile-error';
 
 /**
  * A mime type is made up of `type/subtype; parameters`
@@ -38,7 +38,7 @@ export type MimePattern = {
  */
 export type MimeMatcher = string | MimePattern;
 
-export type ParsedMime = {
+type ParsedMime = {
   readonly type: string;
   readonly subtype: string;
 };
@@ -104,7 +104,7 @@ export const describeMimeMatcher = (matcher: MimeMatcher): string => {
  * on this check, otherwise a widened mime matcher would allow any mime type to match it,
  * breaking resolution.
  */
-export type IsWidenedMatcher<TMatcher> = string extends TMatcher
+type IsWidenedMatcher<TMatcher> = string extends TMatcher
   ? true
   : TMatcher extends MimePattern
     ? string extends TMatcher['type']

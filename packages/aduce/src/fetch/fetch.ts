@@ -1,19 +1,21 @@
 import type { AnyCodec } from '../codecs/types';
-import type { DefaultContentType } from '../constants';
+import type { DefaultContentType } from '../http/content-type';
 import type { DefaultParamsSerializer } from '../serializers/params';
 import type { DefaultQuerySerializer } from '../serializers/query';
 import type { AnyParamsSerializer, AnyQuerySerializer } from '../serializers/types';
 import type { StandardSchemaV1 } from '../standard-schema';
-import type { AduceOptions, CallResult, InferErrorDetails } from './options';
 import {
   executeRequest,
   type RequestEnvelope,
   resolveCall,
   type ThrowFalseResult,
-} from './request';
+} from './execute';
+import type { Produces } from './negotiation';
+import type { RequestOptions } from './options';
+import type { CallResult, InferErrorDetails } from './schemas';
 
 // Normal fetch function overload types.
-export type AduceFetchFunction = {
+export type FetchFunction = {
   // `passthrough: true` overload.
   <
     TUrl extends string = string,
@@ -23,7 +25,7 @@ export type AduceFetchFunction = {
     TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
   >(
     path: TUrl,
-    options: AduceOptions<
+    options: RequestOptions<
       DefaultContentType,
       readonly [DefaultContentType],
       TCodecs,
@@ -41,7 +43,7 @@ export type AduceFetchFunction = {
   <
     TUrl extends string = string,
     const TConsumes extends string = DefaultContentType,
-    const TProduces extends readonly [string, ...string[]] = readonly [DefaultContentType],
+    const TProduces extends Produces = readonly [DefaultContentType],
     const TCodecs extends readonly AnyCodec[] = readonly [],
     TResponseSchema extends StandardSchemaV1 | undefined = undefined,
     TBodySchema extends StandardSchemaV1 | undefined = undefined,
@@ -51,7 +53,7 @@ export type AduceFetchFunction = {
     TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
   >(
     path: TUrl,
-    options: AduceOptions<
+    options: RequestOptions<
       TConsumes,
       TProduces,
       TCodecs,
@@ -74,7 +76,7 @@ export type AduceFetchFunction = {
   <
     TUrl extends string = string,
     const TConsumes extends string = DefaultContentType,
-    const TProduces extends readonly [string, ...string[]] = readonly [DefaultContentType],
+    const TProduces extends Produces = readonly [DefaultContentType],
     const TCodecs extends readonly AnyCodec[] = readonly [],
     TResponseSchema extends StandardSchemaV1 | undefined = undefined,
     TBodySchema extends StandardSchemaV1 | undefined = undefined,
@@ -84,7 +86,7 @@ export type AduceFetchFunction = {
     TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
   >(
     path: TUrl,
-    options: AduceOptions<
+    options: RequestOptions<
       TConsumes,
       TProduces,
       TCodecs,
@@ -101,10 +103,10 @@ export type AduceFetchFunction = {
 };
 
 // Raw fetch function type.
-export type AduceFetchRawFunction = <
+export type RawFetchFunction = <
   TUrl extends string = string,
   const TConsumes extends string = DefaultContentType,
-  const TProduces extends readonly [string, ...string[]] = readonly [DefaultContentType],
+  const TProduces extends Produces = readonly [DefaultContentType],
   const TCodecs extends readonly AnyCodec[] = readonly [],
   TResponseSchema extends StandardSchemaV1 | undefined = undefined,
   TBodySchema extends StandardSchemaV1 | undefined = undefined,
@@ -114,7 +116,7 @@ export type AduceFetchRawFunction = <
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
 >(
   path: TUrl,
-  options: AduceOptions<
+  options: RequestOptions<
     TConsumes,
     TProduces,
     TCodecs,
@@ -129,11 +131,11 @@ export type AduceFetchRawFunction = <
   >,
 ) => Promise<RequestEnvelope<CallResult<false, TResponseSchema, TCodecs, TProduces[number]>>>;
 
-const fetchRaw = async (path: string, options: AduceOptions): Promise<RequestEnvelope> =>
+const fetchRaw = async (path: string, options: RequestOptions): Promise<RequestEnvelope> =>
   executeRequest(path, options);
 
-export const fetch = resolveCall as unknown as AduceFetchFunction & {
-  raw: AduceFetchRawFunction;
+export const fetch = resolveCall as unknown as FetchFunction & {
+  raw: RawFetchFunction;
 };
 
 Object.assign(fetch, { raw: fetchRaw });

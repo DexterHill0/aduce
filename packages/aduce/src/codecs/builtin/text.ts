@@ -1,4 +1,4 @@
-import { ContentType } from '../../constants';
+import { ContentType } from '../../http/content-type';
 import { defineCodec } from '../define';
 
 export const textCodec = defineCodec({

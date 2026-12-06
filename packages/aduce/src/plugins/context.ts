@@ -1,7 +1,7 @@
+import type { AduceError } from '../fetch/errors';
+import type { RequestOptions } from '../fetch/options';
+import type { HttpMethods } from '../http/method';
 import type { AnyObject, DistributiveOmit } from '../utils/types';
-import type { AduceError } from './errors';
-import type { HttpMethods } from './method';
-import type { AduceOptions } from './options';
 
 /**
  * `body` is omitted from the options before intersecting, because by the time a context exists the
@@ -15,7 +15,7 @@ export type RequestContext<TBody = BodyInit | null> = {
   readonly method: HttpMethods;
   readonly signal: AbortSignal;
   readonly locals: AnyObject;
-} & DistributiveOmit<AduceOptions, 'body' | 'method'>;
+} & DistributiveOmit<RequestOptions, 'body' | 'method'>;
 
 export type ResponseContext = {
   readonly response: Response;

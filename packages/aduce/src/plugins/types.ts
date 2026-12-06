@@ -1,12 +1,7 @@
-import type {
-  ErrorContext,
-  RequestContext,
-  ResponseContext,
-  SuccessContext,
-} from '../fetch/context';
-import type { AduceOptions } from '../fetch/options';
+import type { RequestOptions } from '../fetch/options';
 import type { Brand } from '../utils/brand';
 import type { ElementType, EmptyObject, UnionToIntersection } from '../utils/types';
+import type { ErrorContext, RequestContext, ResponseContext, SuccessContext } from './context';
 import type { PluginBrand } from './define';
 
 export type OnRequestHook = (
@@ -31,7 +26,7 @@ export type FetchHooks<TRes = unknown> = {
   };
 };
 
-export type AducePluginShape<TExtraOptions extends object = EmptyObject> = {
+export type FetchPluginShape<TExtraOptions extends object = EmptyObject> = {
   readonly id: string;
   readonly name: string;
   readonly description?: string;
@@ -40,25 +35,25 @@ export type AducePluginShape<TExtraOptions extends object = EmptyObject> = {
   /**
    * Unlike better-fetch, `init` doesn't take a URL as it isnt resolved into a real URL yet
    * (i.e. it may be missing the base path, replaced path params, etc) so there is nothing
-   * meaningful to do with it. Plugins that need to change the request's URL
+   * meaningful to do with it. Plugins that need to change the execute's URL
    * (proxying, host swapping, and so on) should use hooks.onRequest instead, which runs
    * after the URL is fully resolved and has no ambiguity about what wins.
    */
   readonly init?: (
-    options?: AduceOptions & TExtraOptions,
-  ) => AduceOptions | Promise<AduceOptions | void> | void;
+    options?: RequestOptions & TExtraOptions,
+  ) => RequestOptions | Promise<RequestOptions | void> | void;
 };
 
-export type AducePlugin<TExtraOptions extends object = EmptyObject> = Brand<
+export type FetchPlugin<TExtraOptions extends object = EmptyObject> = Brand<
   PluginBrand,
-  AducePluginShape<TExtraOptions>
+  FetchPluginShape<TExtraOptions>
 >;
 
-type MergedPluginExtraOptions<TPlugins extends readonly AducePlugin[]> = UnionToIntersection<
-  ElementType<TPlugins> extends AducePlugin<infer TExtraOptions> ? TExtraOptions : never
+type MergedPluginExtraOptions<TPlugins extends readonly FetchPlugin[]> = UnionToIntersection<
+  ElementType<TPlugins> extends FetchPlugin<infer TExtraOptions> ? TExtraOptions : never
 >;
 
-export type InferPluginOptions<TPlugins extends readonly AducePlugin[]> =
+export type InferPluginOptions<TPlugins extends readonly FetchPlugin[]> =
   MergedPluginExtraOptions<TPlugins> extends infer TResult
     ? TResult extends object
       ? TResult

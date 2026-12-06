@@ -1,5 +1,5 @@
 import { AduceErrorKind, toAduceError } from '../fetch/errors';
-import type { AduceOptions } from '../fetch/options';
+import type { RequestOptions } from '../fetch/options';
 import type { Mutable } from '../utils/types';
 import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from './types';
 
@@ -12,12 +12,12 @@ export type InitializedHooks = {
   readonly onError: MergedHook<OnErrorHook>;
 };
 
-export type InitializedPlugins = {
-  readonly options: AduceOptions;
+type InitializedPlugins = {
+  readonly options: RequestOptions;
   readonly hooks: InitializedHooks;
 };
 
-export const initializePlugins = async (options: AduceOptions): Promise<InitializedPlugins> => {
+export const initializePlugins = async (options: RequestOptions): Promise<InitializedPlugins> => {
   let currentOptions = options;
 
   const hooks: {

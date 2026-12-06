@@ -2,7 +2,7 @@ import type { Brand } from '../utils/brand';
 import type { AnyObject } from '../utils/types';
 import type { ParamsSerializer, QuerySerializerShape } from './types';
 
-export type QuerySerializerBrand = 'aduce:query-serializer/brand';
+type QuerySerializerBrand = 'aduce:query-serializer/brand';
 
 /**
  * Creates a `QuerySerializer`. This is used to encode and decode data to and from
@@ -16,7 +16,7 @@ export const defineQuerySerializer = <TEncode extends AnyObject, TDecode extends
 ): Brand<QuerySerializerBrand, QuerySerializerShape<TEncode, TDecode>> =>
   serializer as Brand<QuerySerializerBrand, QuerySerializerShape<TEncode, TDecode>>;
 
-export type ParamsSerializerBrand = 'aduce:params-serializer/brand';
+type ParamsSerializerBrand = 'aduce:params-serializer/brand';
 
 /**
  * Creates a `ParamsSerializer`. This is used to encode a URL containing path params

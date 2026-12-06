@@ -1,6 +1,6 @@
 import type { AnyCodec } from './codecs/types';
-import type { AduceOptions } from './fetch/options';
-import type { AducePlugin } from './plugins/types';
+import type { RequestOptions } from './fetch/options';
+import type { FetchPlugin } from './plugins/types';
 
 type Meta = { readonly id: string; readonly name: string; readonly description?: string };
 
@@ -38,7 +38,7 @@ const describeOneSerializer = (
   return [`${index}. ${label}: ${firstLine}`, ...rest].join('\n');
 };
 
-export const describeSerializers = (config: AduceOptions): string => {
+export const describeSerializers = (config: RequestOptions): string => {
   const parts: string[] = [];
 
   if (config.serializers?.query) {
@@ -52,7 +52,7 @@ export const describeSerializers = (config: AduceOptions): string => {
   return parts.join('\n');
 };
 
-export const describePlugin = (plugin: AducePlugin): string => {
+export const describePlugin = (plugin: FetchPlugin): string => {
   const header = [`* ${plugin.name} (${plugin.id})`];
 
   if (plugin.version) {
@@ -68,7 +68,7 @@ export const describePlugin = (plugin: AducePlugin): string => {
   return sections.join('\n');
 };
 
-export const describeConfig = (config: AduceOptions): string => {
+export const describeConfig = (config: RequestOptions): string => {
   const sections = ['* Config:'];
 
   if (config.baseUrl) {

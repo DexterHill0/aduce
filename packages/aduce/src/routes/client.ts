@@ -1,18 +1,11 @@
 import type { AnyCodec } from '../codecs/types';
-import type {
-  AduceOptions,
-  AduceRequestInit,
-  BodyType,
-  CallResult,
-  FetchEsque,
-  HeadersFor,
-  InferBody,
-  InferErrorDetails,
-} from '../fetch/options';
-import type { ThrowFalseResult } from '../fetch/request';
-import { resolveCall } from '../fetch/request';
+import type { ThrowFalseResult } from '../fetch/execute';
+import { resolveCall } from '../fetch/execute';
+import type { HeadersFor } from '../fetch/negotiation';
+import type { FetchEsque, RequestInitOptions, RequestOptions } from '../fetch/options';
+import type { BodyType, CallResult, InferCallBody, InferErrorDetails } from '../fetch/schemas';
 import { toRequestTarget, urlFor } from '../fetch/url';
-import type { AducePlugin } from '../plugins/types';
+import type { FetchPlugin } from '../plugins/types';
 import type { DefaultParamsSerializer } from '../serializers/params';
 import type { DefaultQuerySerializer } from '../serializers/query';
 import type {
@@ -57,13 +50,13 @@ export type ClientConfig<
   TCodecs extends readonly AnyCodec[] = readonly [],
   TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
-> = AduceRequestInit & {
+> = RequestInitOptions & {
   readonly baseUrl?: string;
   /**
-   * See `{@link AduceOptions.codecs}`.
+   * See `{@link RequestOptions.codecs}`.
    */
   readonly codecs?: TCodecs;
-  readonly plugins?: readonly AducePlugin[];
+  readonly plugins?: readonly FetchPlugin[];
   readonly serializers?: Serializers<TQuerySerializer, TParamsSerializer>;
   readonly headers?: ClientHeaders;
   readonly customFetchImpl?: FetchEsque;
@@ -102,7 +95,7 @@ export type ClientOptions<
           } & BodyType<
             // The `body` type is the codec selected by `consumes`, narrowed by the schema if provided.
             TRoute['method'],
-            InferBody<RouteBodySchema<TRoute>, TCodecs, RouteConsumes<TRoute>>
+            InferCallBody<RouteBodySchema<TRoute>, TCodecs, RouteConsumes<TRoute>>
           > &
             // Params is the same as passthrough.
             ParamsOption<TRoute['path'], TParamsSerializer>
@@ -135,7 +128,7 @@ export type CallOptions<
   TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
 > = ClientOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> &
-  AduceRequestInit & {
+  RequestInitOptions & {
     readonly headers?: RouteHeaders<TRoute>;
   };
 
@@ -235,7 +228,7 @@ const toCallOptions = (
   config: AnyClientConfig,
   route: AnyRoute,
   options: ErasedOptions,
-): AduceOptions =>
+): RequestOptions =>
   ({
     ...config,
     ...options,
@@ -251,7 +244,7 @@ const toCallOptions = (
           ...(route.produces ? { produces: route.produces } : {}),
         }),
     // `body` is `unknown` here, as only the call site knows which codec will encode it.
-  }) as AduceOptions;
+  }) as RequestOptions;
 
 const callRoute = (
   config: AnyClientConfig,

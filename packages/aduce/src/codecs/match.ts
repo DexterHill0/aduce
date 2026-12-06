@@ -10,10 +10,10 @@ export const getMimeType = (contentType: string | null | undefined): string => {
   return contentType.split(';')[0]?.trim().toLowerCase() ?? '';
 };
 
-export const codecMatchesExactly = (codec: AnyCodec, mimeType: string): boolean =>
+const codecMatchesExactly = (codec: AnyCodec, mimeType: string): boolean =>
   codec.mimeTypes.some((matcher) => !isMimePattern(matcher) && matcher.toLowerCase() === mimeType);
 
-export const codecMatchesPattern = (codec: AnyCodec, mimeType: string): boolean => {
+const codecMatchesPattern = (codec: AnyCodec, mimeType: string): boolean => {
   const parsed = parseMime(mimeType);
 
   if (!parsed) {

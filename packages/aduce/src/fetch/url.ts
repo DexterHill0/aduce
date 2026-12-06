@@ -23,7 +23,7 @@ export const RELATIVE_ORIGIN = 'https://aduce.invalid';
 export const toRequestTarget = (url: URL): string =>
   url.origin === RELATIVE_ORIGIN ? `${url.pathname}${url.search}` : url.toString();
 
-export type BuildUrlOptions = {
+type BuildUrlOptions = {
   baseURL: string | undefined;
   params: Record<string, string> | undefined;
   query: AnyObject | undefined;
@@ -31,7 +31,7 @@ export type BuildUrlOptions = {
   paramsSerializer: AnyParamsSerializer;
 };
 
-export const buildURL = (path: string, options: BuildUrlOptions): URL => {
+const buildURL = (path: string, options: BuildUrlOptions): URL => {
   const { baseURL, params, query, querySerializer, paramsSerializer } = options;
 
   const encodeParams = (paramsSerializer as ParamsSerializer).encode;
@@ -69,7 +69,7 @@ export const buildURL = (path: string, options: BuildUrlOptions): URL => {
   return url;
 };
 
-export type UrlSource = {
+type UrlSource = {
   readonly baseUrl?: string;
   readonly params?: Record<string, string> | undefined;
   readonly query?: AnyObject | undefined;

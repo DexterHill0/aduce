@@ -1,11 +1,11 @@
 import type { Brand } from '../utils/brand';
 import type { EmptyObject, Prettify } from '../utils/types';
-import type { AducePluginShape } from './types';
+import type { FetchPluginShape } from './types';
 
 export type PluginBrand = 'aduce:plugin/brand';
 
 export type DefinePluginOptions<TExtraOptions extends object = EmptyObject> = Prettify<
-  AducePluginShape<TExtraOptions>
+  FetchPluginShape<TExtraOptions>
 >;
 
 export const definePlugin = <

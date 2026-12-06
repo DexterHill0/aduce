@@ -1,3 +1,13 @@
+export const HttpHeader = {
+  Accept: 'accept',
+  Allow: 'allow',
+  Authorization: 'authorization',
+  CacheControl: 'cache-control',
+  ContentType: 'content-type',
+} as const;
+
+export type HttpHeaders = (typeof HttpHeader)[keyof typeof HttpHeader];
+
 export const mergeHeaders = (
   ...sources: readonly (HeadersInit | Record<string, string | undefined> | undefined)[]
 ): Headers => {

@@ -1,4 +1,5 @@
-import { ContentType, HttpHeader } from '../../constants';
+import { ContentType } from '../../http/content-type';
+import { HttpHeader } from '../../http/headers';
 import { defineCodec } from '../define';
 
 export const multipartFormDataCodec = defineCodec({

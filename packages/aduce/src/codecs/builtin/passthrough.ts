@@ -3,7 +3,7 @@ import { defineCodec } from '../define';
 /**
  * Passes through a body without reading it, so it's never loaded into memory.
  *
- * Only applicable when `passthrough` is enabled on `AduceOptions`.
+ * Only applicable when `passthrough` is enabled on `RequestOptions`.
  */
 export const passthroughCodec = defineCodec({
   id: 'aduce:core/passthrough-codec',

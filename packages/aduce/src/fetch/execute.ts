@@ -1,0 +1,240 @@
+import type { AnyCodec } from '../codecs/types';
+import { DEFAULT_PRODUCES } from '../http/content-type';
+import { HttpHeader, mergeHeaders } from '../http/headers';
+import { isBodylessMethod } from '../http/method';
+import type { RequestContext } from '../plugins/context';
+import { type InitializedHooks, initializePlugins } from '../plugins/registry';
+import type { StandardSchemaV1 } from '../standard-schema';
+import { AduceError, AduceErrorKind, normalizeError, toAduceError } from './errors';
+import { runErrorHooks, runRequestHooks, runResponseHooks, runSuccessHooks } from './hooks';
+import type { RequestOptions } from './options';
+import {
+  buildRequestBody,
+  decodeErrorResponseBody,
+  decodeResponseBody,
+  hasResponseBody,
+  validateRequestBody,
+} from './payload';
+import { RELATIVE_ORIGIN, toRequestTarget, urlFor } from './url';
+
+export type RequestEnvelope<TRes = unknown> = {
+  data: TRes;
+  response: Response;
+  request: RequestContext;
+};
+
+/**
+ * What a call resolves to when `throw` is false.
+ */
+export type ThrowFalseResult<TRes, TError = unknown> =
+  | { data: TRes; error: null }
+  | { data: null; error: AduceError<TError> };
+
+/**
+ * Adds the current pages origin to a relative URL that has the placeholder absolute origin.
+ *
+ * Outside a browser there is no page to resolve against, but a relative URL cannot be requested
+ * anyway so that is an error.
+ */
+const resolveRequestUrl = (url: URL): URL => {
+  if (url.origin !== RELATIVE_ORIGIN) {
+    return url;
+  }
+
+  const origin = globalThis.location?.origin;
+
+  if (!origin) {
+    throw new AduceError(
+      `Cannot request "${toRequestTarget(url)}", as it has no origin. Give \`baseUrl\` an absolute URL, which is always required outside a browser.`,
+      { kind: AduceErrorKind.Http },
+    );
+  }
+
+  return new URL(`${url.pathname}${url.search}`, origin);
+};
+
+const buildRequestInit = (context: RequestContext): RequestInit => ({
+  ...context,
+  method: context.method as string,
+  body: context.body as BodyInit | null,
+});
+
+const handleSuccessResponse = async <TRes>(
+  response: Response,
+  context: RequestContext,
+  hooks: InitializedHooks,
+  codecs: readonly AnyCodec[],
+  produces: readonly string[],
+): Promise<RequestEnvelope<TRes>> => {
+  const passthrough = context.passthrough === true;
+  const decoded = hasResponseBody(response, context.method)
+    ? await decodeResponseBody(response, context, codecs, produces, passthrough)
+    : undefined;
+
+  // `RequestContext` uses `RequestOptions` with the generic defaults, which means the schemas
+  // default to `undefined`, so this is widened to the correct type.
+  const responseSchema: StandardSchemaV1 | undefined = !passthrough
+    ? (context.schemas?.response as StandardSchemaV1 | undefined)
+    : undefined;
+
+  if (!responseSchema) {
+    await runSuccessHooks(hooks.onSuccess, decoded, response, context);
+
+    return { data: decoded as TRes, response, request: context };
+  }
+
+  const result = await responseSchema['~standard'].validate(decoded);
+
+  if (result.issues) {
+    const error = await normalizeError({
+      kind: AduceErrorKind.Validation,
+      request: context,
+      response,
+      issues: result.issues,
+    });
+
+    await runErrorHooks(hooks.onError, { response, request: context, error });
+
+    throw error;
+  }
+
+  await runSuccessHooks(hooks.onSuccess, result.value, response, context);
+
+  return { data: result.value as TRes, response, request: context };
+};
+
+const handleErrorResponse = async (
+  response: Response,
+  context: RequestContext,
+  hooks: InitializedHooks,
+  codecs: readonly AnyCodec[],
+): Promise<never> => {
+  const decodedBody = await decodeErrorResponseBody(response, context, codecs);
+  const error = await normalizeError({
+    kind: AduceErrorKind.Http,
+    request: context,
+    response,
+    decodedBody,
+    errorSchema: context.passthrough !== true ? context.schemas?.error : undefined,
+  });
+
+  await runErrorHooks(hooks.onError, { response, request: context, error });
+
+  throw error;
+};
+
+export const executeRequest = async <TRes = unknown>(
+  path: string,
+  options: RequestOptions,
+): Promise<RequestEnvelope<TRes>> => {
+  const initialized = await initializePlugins(options);
+  const initializedOptions = initialized.options;
+
+  const fetchImpl = initializedOptions.customFetchImpl ?? globalThis.fetch;
+  const controller = new AbortController();
+  const signal = initializedOptions.signal ?? controller.signal;
+  const method = initializedOptions.method;
+  const headers = mergeHeaders(initializedOptions.headers);
+  const codecs = initializedOptions.codecs ?? [];
+  const passthrough = initializedOptions.passthrough === true;
+  const produces = passthrough ? [] : (initializedOptions.produces ?? DEFAULT_PRODUCES);
+  // Unlike produces, no consumes set means no content in the body, so leave it undefined rather than
+  // defaulting to `DEFAULT_CONSUMES`.
+  const consumes = passthrough ? undefined : initializedOptions.consumes;
+
+  if (!passthrough) {
+    headers.set(HttpHeader.Accept, produces.join(', '));
+  }
+
+  let body: BodyInit | null;
+
+  if (isBodylessMethod(initializedOptions.method)) {
+    body = null;
+  } else {
+    const validatedBody = passthrough
+      ? initializedOptions.body
+      : await validateRequestBody(initializedOptions.body, initializedOptions.schemas?.body);
+
+    body = await buildRequestBody(validatedBody, headers, codecs, consumes, passthrough);
+  }
+
+  let url: URL;
+
+  try {
+    url = resolveRequestUrl(urlFor(path, initializedOptions));
+  } catch (cause) {
+    throw toAduceError(cause, AduceErrorKind.Network, 'Invalid URL.');
+  }
+
+  const initialContext: RequestContext = {
+    ...initializedOptions,
+    url,
+    headers,
+    body,
+    method,
+    signal,
+    locals: {},
+  };
+
+  const context = await runRequestHooks(initialized.hooks.onRequest, initialContext);
+
+  let response: Response;
+
+  try {
+    response = await fetchImpl(context.url, buildRequestInit(context));
+  } catch (cause) {
+    const error = await normalizeError({ kind: AduceErrorKind.Network, request: context, cause });
+
+    await runErrorHooks(initialized.hooks.onError, {
+      response: undefined,
+      request: context,
+      error,
+    });
+
+    throw error;
+  }
+
+  response = await runResponseHooks(initialized.hooks.onResponse, response, context);
+
+  // A passthrough is transparent to the response status. It assumes all responses were
+  // successful, as it the downstream code's job to check the status.
+  if (response.ok || passthrough) {
+    return handleSuccessResponse<TRes>(response, context, initialized.hooks, codecs, produces);
+  }
+
+  return handleErrorResponse(response, context, initialized.hooks, codecs);
+};
+
+/**
+ * Runs a request end-to-end.
+ *
+ * A passthrough call gets a plain the `Response`, a `throw: false` call gets the error in hand
+ * rather than thrown, and anything else gets the codec-decoded data.
+ *
+ * Both a one-off `fetch` and a client route call this function.
+ */
+export const resolveCall = async (path: string, options: RequestOptions): Promise<unknown> => {
+  if (options.passthrough === true) {
+    const envelope = await executeRequest(path, options);
+
+    return envelope.response;
+  }
+
+  if (options.throw === false) {
+    try {
+      const envelope = await executeRequest(path, options);
+
+      return { data: envelope.data, error: null };
+    } catch (error) {
+      if (error instanceof AduceError) {
+        return { data: null, error };
+      }
+
+      throw error;
+    }
+  }
+
+  const envelope = await executeRequest(path, options);
+
+  return envelope.data;
+};

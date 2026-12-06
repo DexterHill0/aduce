@@ -1,11 +1,12 @@
-import type { DefaultContentType } from '../constants';
-import type { CompileError } from '../fetch/errors';
-import type { HttpMethods, IsBodylessMethod } from '../fetch/method';
-import type { ContentNegotiation, SchemaFields } from '../fetch/options';
+import type { ContentNegotiation } from '../fetch/negotiation';
+import type { SchemaFields } from '../fetch/schemas';
+import type { DefaultContentType } from '../http/content-type';
+import type { HttpMethods, IsBodylessMethod } from '../http/method';
 import type { Brand } from '../utils/brand';
+import type { CompileError } from '../utils/compile-error';
 import type { DistributiveOmit } from '../utils/types';
 
-export type RouteBrand = 'aduce:route/brand';
+type RouteBrand = 'aduce:route/brand';
 
 /**
  * A route that decodes and validates the query params and body, and encodes the return value.
@@ -45,7 +46,7 @@ export type PassthroughRoute = {
   readonly passthrough: true;
 };
 
-export type RouteShape = SchemaRoute | PassthroughRoute;
+type RouteShape = SchemaRoute | PassthroughRoute;
 
 /**
  * A constraint rather than an argument or default. See `AnyQuerySerializer` for the reason.
@@ -77,7 +78,7 @@ export type RouteBodyNotAllowedForMethod<TMethod extends string> =
 /**
  * Compile error for a bodyless method that declares a body schema, or `never` otherwise.
  */
-export type RouteBodyNotAllowed<TRoute> =
+type RouteBodyNotAllowed<TRoute> =
   // Matches the `method` and `schema` properties specifically, as `RouteShape` has no `schemas`
   // sinces it's a union with PassthroughRoute, and `definePath` uses `SchemaRoute` but with
   // `path` omitted, so no type describes the shape needed, besides an explicit literal.
@@ -108,7 +109,7 @@ export const defineRoute = <const TRoute extends RouteShape>(
 /**
  * One route within a path group. The path comes from the option in `definePath`.
  */
-export type PathOperation = DistributiveOmit<RouteShape, 'path'>;
+type PathOperation = DistributiveOmit<RouteShape, 'path'>;
 
 /**
  * `RouteBodyNotAllowed` compile error for multiple routes in a path group.
@@ -121,7 +122,7 @@ type OperationBodyNotAllowed<TOperations> = {
  * Returns an object containing the routes defined in the group, where the keys are
  * the names of the routes.
  */
-export type RoutesForPath<
+type RoutesForPath<
   TPath extends string,
   TOperations extends Readonly<Record<string, PathOperation>>,
 > = {

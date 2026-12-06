@@ -135,8 +135,7 @@ export type SchemaFields<
    */
   readonly response?: TResponseSchema;
   /**
-   * Parsed into `AduceError.details` when a request fails. Only observable in the types on a
-   * call made with `throw: false`, since a thrown error is not part of a return type.
+   * Parsed into `AduceError.details` when a request fails.
    */
   readonly error?: TErrorSchema;
 };
@@ -265,7 +264,13 @@ export type NonPassthroughOptions<
    * If `passthrough` is enabled this is forbidden. Neither body is read, so there is nothing to
    * validate in either direction.
    */
-  readonly schemas: AduceSchemas<TMethod, TBodySchema, TResponseSchema, TQuerySchema, TErrorSchema>;
+  readonly schemas?: AduceSchemas<
+    TMethod,
+    TBodySchema,
+    TResponseSchema,
+    TQuerySchema,
+    TErrorSchema
+  >;
   /**
    * Defaults to true (throw an AduceError on failure). `.raw()` ignores this and always throws.
    *

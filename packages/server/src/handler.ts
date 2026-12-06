@@ -10,8 +10,10 @@ import type {
   IsPassthroughRoute,
   MimesIncompatibleWithSchema,
   PassthroughRoute,
+  RouteBodySchema,
   RouteConsumes,
   RouteProduces,
+  RouteQuerySchema,
   RouteResponseSchema,
   SchemaRoute,
   StandardSchemaV1,
@@ -30,8 +32,8 @@ export type HandlerArgs<TRoute extends AnyRoute> = TRoute extends PassthroughRou
   ? Prettify<{ readonly request: Request; readonly params: HandlerParams<TRoute['path']> }>
   : TRoute extends SchemaRoute
     ? Prettify<{
-        readonly body: InferSchema<TRoute['schemas']['body'], 'output'>;
-        readonly query: InferSchema<TRoute['schemas']['query'], 'output'>;
+        readonly body: InferSchema<RouteBodySchema<TRoute>, 'output'>;
+        readonly query: InferSchema<RouteQuerySchema<TRoute>, 'output'>;
         readonly request: Request;
         readonly params: HandlerParams<TRoute['path']>;
         readonly response: HandlerResponse;
@@ -55,13 +57,13 @@ export type HandlerResult<
 type ConsumesMismatch<
   TRoute extends SchemaRoute,
   TCodecs extends readonly AnyCodec[],
-  TInput = InferSchema<TRoute['schemas']['body'], 'input', never>,
+  TInput = InferSchema<RouteBodySchema<TRoute>, 'input', never>,
 > = MimesIncompatibleWithSchema<TInput, TCodecs, RouteConsumes<TRoute>, 'serialize'>;
 
 type ProducesMismatch<
   TRoute extends SchemaRoute,
   TCodecs extends readonly AnyCodec[],
-  TInput = InferSchema<TRoute['schemas']['response'], 'input', never>,
+  TInput = InferSchema<RouteResponseSchema<TRoute>, 'input', never>,
 > = MimesIncompatibleWithSchema<TInput, TCodecs, RouteProduces<TRoute>[number], 'serialize'>;
 
 export type RouteBodyIsIncompatibleWithCodec<TMimeType extends string> =
@@ -171,12 +173,12 @@ const schemaHandler = (
       const { searchParams } = new URL(request.url);
 
       const query = await validateField(
-        route.schemas.query,
+        route.schemas?.query,
         querySerializer.decode(searchParams),
         'query',
       );
       const decoded = await decodeRequestBody(request, options.codecs, route.consumes);
-      const body = await validateField(route.schemas.body, decoded, 'body');
+      const body = await validateField(route.schemas?.body, decoded, 'body');
 
       const result = await run({ query, body, params, request, response });
 

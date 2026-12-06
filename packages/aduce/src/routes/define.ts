@@ -19,13 +19,13 @@ export type SchemaRoute<TMethod extends HttpMethods = HttpMethods> = ContentNego
   /**
    * The shape of each payload. See `{@link SchemaFields}`.
    */
-  readonly schemas: SchemaFields;
+  readonly schemas?: SchemaFields;
 };
 
 export type IsPassthroughRoute<TRoute> = TRoute extends PassthroughRoute ? true : false;
 
 type RouteSchema<TRoute, TField extends keyof SchemaFields> = TRoute extends SchemaRoute
-  ? TRoute['schemas'][TField]
+  ? NonNullable<TRoute['schemas']>[TField]
   : undefined;
 export type RouteBodySchema<TRoute> = RouteSchema<TRoute, 'body'>;
 export type RouteQuerySchema<TRoute> = RouteSchema<TRoute, 'query'>;

@@ -27,9 +27,11 @@ import type {
   AnyRoute,
   IsPassthroughRoute,
   PassthroughRoute,
+  RouteBodySchema,
   RouteConsumes,
   RouteErrorSchema,
   RouteProduces,
+  RouteQuerySchema,
   RouteResponseSchema,
   SchemaRoute,
 } from './define';
@@ -96,11 +98,11 @@ export type ClientOptions<
       ? Prettify<
           // The `query` type comes from the serializer, but narrowed if the schema is provided.
           {
-            readonly query?: InferQueryType<TQuerySerializer, TRoute['schemas']['query']>;
+            readonly query?: InferQueryType<TQuerySerializer, RouteQuerySchema<TRoute>>;
           } & BodyType<
             // The `body` type is the codec selected by `consumes`, narrowed by the schema if provided.
             TRoute['method'],
-            InferBody<TRoute['schemas']['body'], TCodecs, RouteConsumes<TRoute>>
+            InferBody<RouteBodySchema<TRoute>, TCodecs, RouteConsumes<TRoute>>
           > &
             // Params is the same as passthrough.
             ParamsOption<TRoute['path'], TParamsSerializer>
@@ -242,8 +244,8 @@ const toCallOptions = (
       ? { passthrough: true }
       : {
           schemas: {
-            response: route.schemas.response,
-            error: route.schemas.error,
+            response: route.schemas?.response,
+            error: route.schemas?.error,
           },
           ...(route.consumes ? { consumes: route.consumes } : {}),
           ...(route.produces ? { produces: route.produces } : {}),

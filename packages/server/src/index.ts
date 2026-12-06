@@ -30,7 +30,6 @@ export type {
   RouteEntry,
 } from './next';
 export {
-  catchAllHandler,
   handle,
   MethodNotAllowedError,
   NextRouteErrorKind,

@@ -57,6 +57,10 @@ export class MethodNotAllowedError extends RouteError<typeof NextRouteErrorKind.
 const flattenParams = (params: NextRouteParams): Record<string, string> => {
   const flattened: Record<string, string> = {};
 
+  if (!params) {
+    return flattened;
+  }
+
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined) {
       continue;

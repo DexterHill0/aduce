@@ -159,6 +159,7 @@ export type {
 export { defaultQuerySerializer } from './serializers/query';
 export type {
   AnyParamsSerializer,
+  AnyQuery,
   AnyQuerySerializer,
   InferPathParams,
   ParamsOption,

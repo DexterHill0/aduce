@@ -2,12 +2,12 @@ import { defaultParamsSerializer } from '../serializers/params';
 import { defaultQuerySerializer } from '../serializers/query';
 import type {
   AnyParamsSerializer,
+  AnyQuery,
   AnyQuerySerializer,
   ParamsSerializer,
   QuerySerializer,
   Serializers,
 } from '../serializers/types';
-import type { AnyObject } from '../utils/types';
 
 const ABSOLUTE_URL_RE = /^https?:\/\//i;
 
@@ -26,7 +26,7 @@ export const toRequestTarget = (url: URL): string =>
 type BuildUrlOptions = {
   baseURL: string | undefined;
   params: Record<string, string> | undefined;
-  query: AnyObject | undefined;
+  query: AnyQuery | undefined;
   querySerializer: AnyQuerySerializer;
   paramsSerializer: AnyParamsSerializer;
 };
@@ -72,7 +72,7 @@ const buildURL = (path: string, options: BuildUrlOptions): URL => {
 type UrlSource = {
   readonly baseUrl?: string;
   readonly params?: Record<string, string> | undefined;
-  readonly query?: AnyObject | undefined;
+  readonly query?: AnyQuery | undefined;
   readonly serializers?: Serializers<AnyQuerySerializer, AnyParamsSerializer> | undefined;
 };
 

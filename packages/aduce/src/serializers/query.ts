@@ -12,10 +12,12 @@ export const defaultQuerySerializer = defineQuerySerializer({
   name: 'Query param serializer',
   description:
     'Default query serializer, using URLSearchParams. Serializes arrays as repeated key-value pairs.',
-  encode: (query: QueryRecord) => {
+  encode: (query: QueryRecord | URLSearchParams) => {
+    const entries = query instanceof URLSearchParams ? query.entries() : Object.entries(query);
+
     const params = new URLSearchParams();
 
-    for (const [key, value] of Object.entries(query)) {
+    for (const [key, value] of entries) {
       if (value === null || value === undefined) {
         continue;
       }

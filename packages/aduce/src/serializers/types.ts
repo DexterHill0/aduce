@@ -1,11 +1,17 @@
 import type { InferSchema, StandardSchemaV1 } from '../standard-schema';
 import type { CompileError } from '../utils/compile-error';
-import type { AnyObject, WidenInterfaces } from '../utils/types';
+import type { WidenInterfaces } from '../utils/types';
+
+/**
+ * What a query serializer can encode. Wider than a `Record` so a serializer can take
+ * `URLSearchParams`.
+ */
+export type AnyQuery = object;
 
 /**
  * Shared shape of a query serializer, so this doesn't enforce any rules such as symmetry.
  */
-export type QuerySerializerShape<TEncode extends AnyObject = AnyObject, TDecode = TEncode> = {
+export type QuerySerializerShape<TEncode extends AnyQuery = AnyQuery, TDecode = TEncode> = {
   readonly id: string;
   readonly name: string;
   readonly description?: string;
@@ -18,7 +24,7 @@ export type QuerySerializerShape<TEncode extends AnyObject = AnyObject, TDecode 
  * be decoded into the same object.
  */
 export type QuerySerializer<
-  TEncode extends AnyObject = AnyObject,
+  TEncode extends AnyQuery = AnyQuery,
   TDecode extends TEncode = TEncode,
 > = QuerySerializerShape<TEncode, TDecode>;
 

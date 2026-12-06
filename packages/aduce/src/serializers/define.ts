@@ -1,6 +1,6 @@
 import type { Brand } from '../utils/brand';
 import type { AnyObject } from '../utils/types';
-import type { ParamsSerializer, QuerySerializerShape } from './types';
+import type { AnyQuery, ParamsSerializer, QuerySerializerShape } from './types';
 
 type QuerySerializerBrand = 'aduce:query-serializer/brand';
 
@@ -11,7 +11,7 @@ type QuerySerializerBrand = 'aduce:query-serializer/brand';
  * Like a codec, a query serializer must be symmetric so a round trip results in the same
  * query params when deserialized.
  */
-export const defineQuerySerializer = <TEncode extends AnyObject, TDecode extends TEncode>(
+export const defineQuerySerializer = <TEncode extends AnyQuery, TDecode extends TEncode>(
   serializer: QuerySerializerShape<TEncode, TDecode>,
 ): Brand<QuerySerializerBrand, QuerySerializerShape<TEncode, TDecode>> =>
   serializer as Brand<QuerySerializerBrand, QuerySerializerShape<TEncode, TDecode>>;

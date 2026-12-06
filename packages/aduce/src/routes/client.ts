@@ -10,12 +10,13 @@ import type { DefaultParamsSerializer } from '../serializers/params';
 import type { DefaultQuerySerializer } from '../serializers/query';
 import type {
   AnyParamsSerializer,
+  AnyQuery,
   AnyQuerySerializer,
   InferQueryType,
   ParamsOption,
   Serializers,
 } from '../serializers/types';
-import type { AnyObject, Prettify } from '../utils/types';
+import type { Prettify } from '../utils/types';
 import type {
   AnyRoute,
   IsPassthroughRoute,
@@ -154,7 +155,7 @@ export type ClientSafeResult<
 type ErasedOptions = {
   readonly throw?: boolean;
   readonly body?: unknown;
-  readonly query?: AnyObject;
+  readonly query?: AnyQuery;
   readonly params?: Record<string, string>;
 };
 

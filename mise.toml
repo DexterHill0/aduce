@@ -10,6 +10,10 @@ pnpm = ["11.10.0"]
 [hooks]
 enter = { task = "configure" }
 
+[env]
+CLICOLOR_FORCE = "1"
+FORCE_COLOR = "1"
+
 [tasks.configure]
 hide = true
 run = """

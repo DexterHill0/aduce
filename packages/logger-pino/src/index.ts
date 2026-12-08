@@ -29,6 +29,11 @@ export type PinoLoggerOptions = {
   readonly showHeaders?: RequestResponseToggle;
   readonly showBody?: RequestResponseToggle;
   readonly maxPreviewLength?: number;
+  /**
+   * Headers listed here will have their values printed as `[redacted]`. Default redacted headers
+   * are: `authorization`, `proxy-authorization`, `cookie`, and `set-cookie`.
+   */
+  readonly redactHeaders?: readonly string[];
 };
 
 type RequestLogState = {
@@ -86,8 +91,25 @@ const previewBody = (body: unknown, maxLength: number): string | undefined => {
   return `${serialized.slice(0, maxLength)}...`;
 };
 
-const serializeHeaders = (headers: Headers): Record<string, string> =>
-  Object.fromEntries(headers.entries());
+const REDACTED_HEADERS: readonly string[] = [
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'set-cookie',
+];
+
+const REDACTED = '[redacted]';
+
+const serializeHeaders = (
+  headers: Headers,
+  redacted: ReadonlySet<string>,
+): Record<string, string> =>
+  Object.fromEntries(
+    [...headers.entries()].map(([name, value]) => [
+      name,
+      redacted.has(name.toLowerCase()) ? REDACTED : value,
+    ]),
+  );
 
 const getErrorFields = (context: ErrorContext): Record<string, unknown> => ({
   err: {
@@ -123,6 +145,7 @@ const getRequestFields = (
   showHeaders: boolean,
   showBody: boolean,
   maxPreviewLength: number,
+  redacted: ReadonlySet<string>,
 ): Record<string, unknown> => ({
   event: 'aduce.request',
   method: context.method,
@@ -133,7 +156,7 @@ const getRequestFields = (
   ...(context.headers.get(HttpHeader.ContentType)
     ? { contentType: context.headers.get(HttpHeader.ContentType) }
     : {}),
-  ...(showHeaders ? { headers: serializeHeaders(context.headers) } : {}),
+  ...(showHeaders ? { headers: serializeHeaders(context.headers, redacted) } : {}),
   ...(showBody ? { body: previewBody(context.body, maxPreviewLength) } : {}),
 });
 
@@ -143,6 +166,7 @@ const getResponseFields = (
   showHeaders: boolean,
   showBody: boolean,
   maxPreviewLength: number,
+  redacted: ReadonlySet<string>,
 ): Record<string, unknown> => ({
   event: 'aduce.response',
   method: context.request.method,
@@ -150,7 +174,7 @@ const getResponseFields = (
   status: context.response.status,
   ...(context.response.statusText ? { statusText: context.response.statusText } : {}),
   durationMs,
-  ...(showHeaders ? { headers: serializeHeaders(context.response.headers) } : {}),
+  ...(showHeaders ? { headers: serializeHeaders(context.response.headers, redacted) } : {}),
   ...(showBody ? { body: previewBody(context.data, maxPreviewLength) } : {}),
 });
 
@@ -160,6 +184,7 @@ const getErrorLogFields = (
   showHeaders: RequestResponseToggle | undefined,
   showBody: RequestResponseToggle | undefined,
   maxPreviewLength: number,
+  redacted: ReadonlySet<string>,
 ): Record<string, unknown> => ({
   event: 'aduce.error',
   method: context.request.method,
@@ -171,9 +196,11 @@ const getErrorLogFields = (
       }
     : {}),
   durationMs,
-  ...(showHeaders?.request ? { requestHeaders: serializeHeaders(context.request.headers) } : {}),
+  ...(showHeaders?.request
+    ? { requestHeaders: serializeHeaders(context.request.headers, redacted) }
+    : {}),
   ...(showHeaders?.response && context.response
-    ? { responseHeaders: serializeHeaders(context.response.headers) }
+    ? { responseHeaders: serializeHeaders(context.response.headers, redacted) }
     : {}),
   ...(showBody?.response ? { body: previewBody(context.error.details, maxPreviewLength) } : {}),
   ...getErrorFields(context),
@@ -186,6 +213,9 @@ export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
   const timings = new WeakMap<object, RequestLogState>();
   const maxPreviewLength = options.maxPreviewLength ?? 150;
   const requestIdHeader = options.requestIdHeader ?? false;
+  const redacted = new Set(
+    [...REDACTED_HEADERS, ...(options.redactHeaders ?? [])].map((name) => name.toLowerCase()),
+  );
 
   if (!Number.isInteger(maxPreviewLength) || maxPreviewLength < 0) {
     throw new RangeError('`maxPreviewLength` must be a positive integer.');
@@ -216,6 +246,7 @@ export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
             options.showHeaders?.request ?? false,
             options.showBody?.request ?? false,
             maxPreviewLength,
+            redacted,
           ),
           'Fetch request started',
         );
@@ -233,6 +264,7 @@ export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
           options.showHeaders?.response ?? false,
           options.showBody?.response ?? false,
           maxPreviewLength,
+          redacted,
         );
 
         if (context.response.ok) {
@@ -257,6 +289,7 @@ export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
             options.showHeaders,
             options.showBody,
             maxPreviewLength,
+            redacted,
           ),
           'Fetch request failed',
         );

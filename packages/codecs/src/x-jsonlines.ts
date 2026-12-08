@@ -80,6 +80,15 @@ async function* readLines(stream: ReadableStream<string>): AsyncGenerator<JsonVa
 
 /* eslint-enable no-restricted-syntax */
 
+const toTextStream = (source: Request | Response): ReadableStream<string> =>
+  source.body ? source.body.pipeThrough(new TextDecoderStream()) : emptyTextStream();
+
+/**
+ * Decodes `application/x-jsonlines` lazily, into a stream. Each row is deserialized
+ * only as required.
+ *
+ * For a non-lazy version, use `{@link xJsonLinesArrayCodec}`.
+ */
 export const xJsonLinesCodec = defineCodec({
   id: 'aduce:codec/x-jsonlines',
   name: 'JSON Lines codec',
@@ -98,6 +107,28 @@ export const xJsonLinesCodec = defineCodec({
 
     return toLine(body);
   },
-  deserialize: (source) =>
-    readLines(source.body ? source.body.pipeThrough(new TextDecoderStream()) : emptyTextStream()),
+  deserialize: (source) => readLines(toTextStream(source)),
+});
+
+/**
+ * Decodes `application/x-jsonlines` into an array, non-lazily. Every row is deserialized
+ * into an array before being returned.
+ *
+ * For a lazy version, use `{@link xJsonLinesCodec}`.
+ */
+export const xJsonLinesArrayCodec = defineCodec({
+  ...xJsonLinesCodec,
+  id: 'aduce:codec/x-jsonlines-array',
+  name: 'JSON Lines array codec',
+  description: 'Codec for `application/x-jsonlines` content, decoded into an array.',
+  mimeTypes: [JSON_LINES_MIME_TYPE],
+  deserialize: async (source) => {
+    const records: JsonValue[] = [];
+
+    for await (const record of readLines(toTextStream(source))) {
+      records.push(record);
+    }
+
+    return records;
+  },
 });

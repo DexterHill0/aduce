@@ -18,12 +18,21 @@ import {
   UnsupportedMediaTypeError,
 } from './errors';
 
+/**
+ * An empty POST request's `body` is still a `ReadableStream`, so simply checking if the body
+ * is null is not enough, so we also check for the lack of the `Content-Type` header.
+ */
+const hasBody = (request: Request): boolean =>
+  !isBodylessMethod(request.method) &&
+  request.body !== null &&
+  request.headers.get(HttpHeader.ContentType) !== null;
+
 export const decodeRequestBody = async (
   request: Request,
   codecs: readonly AnyCodec[] | undefined,
   consumes: string | undefined,
 ): Promise<unknown> => {
-  if (isBodylessMethod(request.method) || !request.body) {
+  if (!hasBody(request)) {
     return undefined;
   }
 

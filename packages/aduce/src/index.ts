@@ -161,7 +161,7 @@ export type {
   AnyParamsSerializer,
   AnyQuery,
   AnyQuerySerializer,
-  InferPathParams,
+  InferPathParamRecord,
   ParamsOption,
   ParamsSerializer,
   QuerySerializer,

@@ -97,43 +97,86 @@ type InferParamsSerializerInput<TParamsSerializer extends AnyParamsSerializer> =
   TParamsSerializer['encode']
 >[1];
 
-type PathParams<TUrl extends string, TParams = never> =
+/**
+ * Extracts the name of the param from a string that may contain more than the param's name.
+ *
+ * Removes anything that has a file format in it. For example, `/:name.json` would wrongly
+ * infer `name.json` as the param name instead of `name`.
+ */
+type CleanParamName<TCandidate extends string> = TCandidate extends `${infer Name}.${string}`
+  ? Name
+  : TCandidate;
+
+/**
+ * Extracts the `:param`'s from a path. This simply matches everything after the `:`,
+ * including the `*` catch-all suffix. It is up to downstream types to handle this,
+ * such as `{@link InferPathParamRecord}`.
+ */
+type PathParams<TPath extends string, TParams = never> =
   // If the URL is empty, return the params.
-  TUrl extends ''
+  TPath extends ''
     ? TParams
-    : // If the URL matches `...:param/...`
-      TUrl extends `${string}:${infer Param}/${infer Rest}`
+    : // If the URL matches `...:param(*?)/...`
+      TPath extends `${string}:${infer Param}/${infer Rest}`
       ? // Recurse the rest of the URL, creating a union of param types.
         // `never` collapses out of the union, leaving only the types.
-        PathParams<Rest, TParams | Param>
+        PathParams<Rest, TParams | CleanParamName<Param>>
       : // If the last of the URL has a param with a trailing slash.
-        TUrl extends `${string}:${infer Param}/`
-        ? TParams | Param
+        TPath extends `${string}:${infer Param}/`
+        ? TParams | CleanParamName<Param>
         : // If the last of the URL has a param with no trailing slash.
-          TUrl extends `${string}:${infer Param}`
-          ? TParams | Param
-          : never;
+          TPath extends `${string}:${infer Param}`
+          ? TParams | CleanParamName<Param>
+          : // Whatever of the path is left no longer has any params in, so return the params
+            // so far.
+            TParams;
 
-export type InferPathParams<TUrl extends string> = PathParams<TUrl>;
+/**
+ * Removes the `*` catch-all from the param (if there is one). Can't be part of
+ * `{@link CleanParamName}` as that is called in `{@link PathParams}` and we need
+ * the `*` to persist in that union.
+ */
+type RemoveCatchAllSuffix<TCandidate extends string> = TCandidate extends `${infer Name}*`
+  ? Name
+  : TCandidate;
 
-type InferPathParamRecord<TParamsSerializer extends AnyParamsSerializer, TParams extends string> =
-  // If the param serializer is a record, infer the value type so it allows more
-  // than just strings.
-  InferParamsSerializerInput<TParamsSerializer> extends Record<string, infer TValue>
-    ? Record<TParams, TValue>
-    : // Otherwise default to strings-only.
-      Record<TParams, string>;
+/**
+ * Returns the value type for a param. Catch-all params take arrays rather than a single value,
+ * as they match the rest of the path in one go.
+ */
+type PathParamValue<TParam extends string, TValue, TScalar = Exclude<TValue, readonly unknown[]>> =
+  // If the suffix-less name is the same as the original, there was no catch-all suffix.
+  RemoveCatchAllSuffix<TParam> extends TParam ? TScalar : readonly TScalar[];
+
+export type InferPathParamRecord<TParamValue, TPath extends string> = {
+  // Map the union from `PathParams` into the correct key-value pair. A non-catch-all param
+  // will be `TValue`, whereas a catch-all param will be `TValue[]`.
+  // The `as` in the key doesn't change the value of `TParam`, it only replaces the _key_
+  // itself, so `PathParamValue` still receives the param with the catch-all.
+  readonly [TParam in PathParams<TPath> as RemoveCatchAllSuffix<
+    CleanParamName<TParam>
+  >]: PathParamValue<TParam, TParamValue>;
+};
 
 export type ParamsOption<TPath extends string, TParamsSerializer extends AnyParamsSerializer> = [
   string,
 ] extends [TPath]
-  ? // An unresolved path names no params, so any record is allowed. Without this the next branch
-    // would read an unknown path as having no params and forbid them outright.
+  ? // An unresolved path has no inferrable params, so any record is allowed, as the path may have
+    // params we don't know about.
     { readonly params?: Record<string, string> }
   : [
         // `InferPathParams` returns a union, so the array _prevents_ typescript
         // from distributing over each value in the union.
-        InferPathParams<TPath>,
+        PathParams<TPath>,
       ] extends [never]
     ? { readonly params?: never }
-    : { readonly params: InferPathParamRecord<TParamsSerializer, InferPathParams<TPath>> };
+    : {
+        readonly params: InferPathParamRecord<
+          // If the param serializer is a record, infer the value type so it allows more
+          // than just strings.
+          InferParamsSerializerInput<TParamsSerializer> extends Record<string, infer TValue>
+            ? TValue
+            : string,
+          PathParams<TPath>
+        >;
+      };

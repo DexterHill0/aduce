@@ -2,6 +2,7 @@ import { defineConfig } from 'tsdown';
 
 export default defineConfig({
   entry: {
+    binary: 'src/binary.ts',
     xJsonLines: 'src/x-jsonlines.ts',
   },
   format: ['esm'],

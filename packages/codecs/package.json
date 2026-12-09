@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
+    "./binary": {
+      "types": "./dist/binary.d.ts",
+      "default": "./dist/binary.js"
+    },
     "./xJsonLines": {
       "types": "./dist/xJsonLines.d.ts",
       "default": "./dist/xJsonLines.js"

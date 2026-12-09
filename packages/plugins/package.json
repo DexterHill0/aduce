@@ -1,0 +1,22 @@
+{
+  "name": "@aduce/plugins",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./timeout": {
+      "types": "./dist/timeout.d.ts",
+      "default": "./dist/timeout.js"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "clean": "rimraf dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@aduce/aduce": "^0.1.0"
+  },
+  "devDependencies": {
+    "@aduce/aduce": "link:../aduce"
+  }
+}

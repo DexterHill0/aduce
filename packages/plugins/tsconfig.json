@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "@aduce/aduce": ["../aduce/src/index.ts"],
+      "@/*": ["../aduce/src/*"]
+    }
+  },
+  "include": ["src"]
+}

@@ -143,7 +143,10 @@ const normalizeResponseValidationError = (cause: ResponseValidationErrorCause): 
 };
 
 const isAbortError = (cause: unknown): boolean =>
-  cause instanceof DOMException && cause.name === 'AbortError';
+  cause instanceof DOMException &&
+  (cause.name === 'AbortError' ||
+    // `AbortSignal.timeout` aborts with `TimeoutError` rather than  `AbortError`.
+    cause.name === 'TimeoutError');
 
 const normalizeNetworkError = (cause: NetworkErrorCause): AduceError =>
   toAduceError(

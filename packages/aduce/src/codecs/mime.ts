@@ -126,13 +126,13 @@ export type MimeTypesMustBeLiteral =
 export type IsWidenedMime<TMimeType> = [string] extends [TMimeType] ? true : false;
 
 /**
- * Makes any widened matcher a compile error. As this is enforced in `defineCodec`, this check
- * only has to happen once, rather than everywhere a mime matcher is consumed.
+ * True when any matcher in the list has been widened. As this is enforced in `defineCodec`, the
+ * check only has to happen once, rather than everywhere a mime matcher is consumed.
  *
  * It covers matchers alone. A plain mime type is guarded by `IsWidenedMime`.
  */
-export type LiteralMimeMatchers<TMimeTypes extends readonly MimeMatcher[]> = {
-  readonly [TIndex in keyof TMimeTypes]: IsWidenedMatcher<TMimeTypes[TIndex]> extends true
-    ? MimeMatchersMustBeLiteral
-    : TMimeTypes[TIndex];
-};
+export type HasWidenedMatcher<TMimeTypes extends readonly MimeMatcher[]> = true extends {
+  readonly [TIndex in keyof TMimeTypes]: IsWidenedMatcher<TMimeTypes[TIndex]>;
+}[number]
+  ? true
+  : false;

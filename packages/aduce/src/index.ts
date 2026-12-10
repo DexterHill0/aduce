@@ -88,7 +88,12 @@ export {
   DEFAULT_CONTENT_TYPE,
   DEFAULT_PRODUCES,
 } from './http/content-type';
-export type { HttpHeaders } from './http/headers';
+export type {
+  GuardedHeaderFields,
+  GuardedHeaders,
+  HeaderGuards,
+  HttpHeaders,
+} from './http/headers';
 export { HttpHeader, mergeHeaders } from './http/headers';
 export type {
   BodylessMethods,
@@ -101,7 +106,7 @@ export {
   isBodylessMethod,
 } from './http/method';
 export type { BodylessStatuses, HttpStatuses } from './http/status';
-export { BODYLESS_STATUS, HttpStatus } from './http/status';
+export { BODYLESS_STATUS, HttpStatus, isBodylessStatus } from './http/status';
 export type {
   ErrorContext,
   RequestContext,
@@ -168,6 +173,7 @@ export type {
   Serializers,
 } from './serializers/types';
 export type {
+  AduceErrorBody,
   InferSchema,
   StandardSchemaV1,
 } from './standard-schema';

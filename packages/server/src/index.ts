@@ -1,5 +1,10 @@
-export { parseAccept } from './accept';
-export type { HandlerResponse, ResponseContext } from './body';
+export { parseAccept, resolveAcceptedMimeType } from './accept';
+export type {
+  AllowsEmptyResponse,
+  HandlerResponse,
+  ResponseContext,
+  RouteResponseIsNotEmpty,
+} from './body';
 export { decodeRequestBody, encodeResponseBody } from './body';
 export type { RouteErrorKinds, RouteValidationField } from './errors';
 
@@ -21,7 +26,8 @@ export type {
   RouteHandlerOptions,
   RouteResponseIsIncompatibleWithCodec,
 } from './handler';
-export { createRequestHandler } from './handler';
+export { createRequestHandler, toErrorResponseBody } from './handler';
+export type { ResponseHeaders } from './headers';
 export type {
   NextRouteContext,
   NextRouteErrorKinds,
@@ -37,3 +43,4 @@ export {
   routeHandler,
   toNextRoute,
 } from './next';
+export type { EmptyResponse, Representation } from './representation';

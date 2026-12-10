@@ -43,3 +43,7 @@ export const BODYLESS_STATUS = {
 } as const;
 
 export type BodylessStatuses = (typeof BODYLESS_STATUS)[keyof typeof BODYLESS_STATUS];
+
+/** A status whose response carries no body, so a caller does not decode one. */
+export const isBodylessStatus = (status: number): status is BodylessStatuses =>
+  Object.values(BODYLESS_STATUS).some((bodyless) => bodyless === status);

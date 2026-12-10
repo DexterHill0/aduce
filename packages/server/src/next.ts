@@ -30,7 +30,7 @@ export class RouteNotFoundError extends RouteError<typeof NextRouteErrorKind.Not
   readonly pathname: string;
 
   constructor(pathname: string) {
-    super(`No route matches "${pathname}".`, NextRouteErrorKind.NotFound, HttpStatus.NotFound);
+    super(`No route matches "${pathname}".`, HttpStatus.NotFound, NextRouteErrorKind.NotFound);
 
     this.name = 'RouteNotFoundError';
     this.pathname = pathname;
@@ -44,8 +44,8 @@ export class MethodNotAllowedError extends RouteError<typeof NextRouteErrorKind.
   constructor(pathname: string, allowed: readonly string[]) {
     super(
       `"${pathname}" does not accept that method. Allowed: ${allowed.join(', ')}.`,
-      NextRouteErrorKind.MethodNotAllowed,
       HttpStatus.MethodNotAllowed,
+      NextRouteErrorKind.MethodNotAllowed,
     );
 
     this.name = 'MethodNotAllowedError';
@@ -83,7 +83,7 @@ export const routeHandler = <
   const TCodecs extends readonly AnyCodec[] = readonly [],
 >(
   route: TRoute,
-  run: (args: HandlerArgs<TRoute>) => Promise<HandlerResult<TRoute, TCodecs>>,
+  run: (args: HandlerArgs<TRoute, TCodecs>) => Promise<HandlerResult<TRoute>>,
   options: RouteHandlerOptions<TCodecs> = {},
 ): [RouteCodecsIncompatible<TRoute, TCodecs>] extends [never]
   ? Readonly<Record<TRoute['method'], NextRouteFunction>>

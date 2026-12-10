@@ -4,7 +4,7 @@ import type { AnyCodec, Codec, CodecSerializeContext } from '../codecs/types';
 import { DEFAULT_CONTENT_TYPE } from '../http/content-type';
 import { HttpHeader } from '../http/headers';
 import { HttpMethod, type HttpMethods } from '../http/method';
-import { BODYLESS_STATUS } from '../http/status';
+import { isBodylessStatus } from '../http/status';
 import type { RequestContext } from '../plugins/context';
 import type { StandardSchemaV1 } from '../standard-schema';
 import { AduceError, AduceErrorKind, toAduceError } from './errors';
@@ -21,7 +21,7 @@ const serializeWith = async (
 
 export const hasResponseBody = (response: Response, method: HttpMethods): boolean =>
   method !== HttpMethod.Head &&
-  !Object.values(BODYLESS_STATUS).some((status) => status === response.status);
+  !isBodylessStatus(response.status);
 
 export const validateRequestBody = async (
   body: unknown,

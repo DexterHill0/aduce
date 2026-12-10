@@ -35,3 +35,26 @@ export const voidSchema = (): StandardSchemaV1<undefined, undefined> => ({
         : { issues: [{ message: 'Expected an empty response body.' }] },
   },
 });
+
+/**
+ * The error body a route answers with when the API gave no payload of its own. A route answers
+ * either this or the payload its `error` schema parsed, so an `error` schema must accept both.
+ *
+ * Put the arm matching it first in a union, so the schema for your own payload cannot claim it.
+ *
+ * @example
+ * const aduceError = z.object({
+ *   aduce: z.literal(true),
+ *   message: z.string(),
+ *   details: z.unknown(),
+ * });
+ *
+ * schemas: { error: z.union([aduceError, MyErrorSchema]) }
+ */
+export type AduceErrorBody = {
+  /** Marks the body as this one, as no other error body carries the key. */
+  readonly aduce: true;
+  readonly message: string;
+  /** What a handler's own `RouteError` carried, or `null` for a failure raised before one ran. */
+  readonly details: unknown;
+};

@@ -93,8 +93,31 @@ type InferResponseInner<
   : ResponseSchemaIsIncompatibleWithCodec<TMismatch & string>;
 
 /**
+ * The body of every mime in `produces`, combined for the side reading or writing it.
+ */
+type CodecResponsesFor<
+  TCodecs extends readonly AnyCodec[],
+  TMimeTypes extends string,
+  TRole extends CodecRoles,
+> =
+  // One function per mime, taking and returning that mime's body. A union inside one codec's body,
+  // such as JSON's, is then a single inference candidate and stays whole.
+  {
+    readonly [TMimeType in TMimeTypes]: (
+      body: InferCodecResponse<TCodecs, TMimeType, TRole>,
+    ) => InferCodecResponse<TCodecs, TMimeType, TRole>;
+  }[TMimeTypes] extends (body: infer TWritten) => infer TRead
+    ? TRole extends 'serialize'
+      ? // Inferred from a parameter, so the bodies intersect. `Accept` may pick any mime, so a
+        // written body must satisfy all of them.
+        TWritten
+      : // Inferred from a return, so the bodies union. A read body is whichever mime arrived.
+        TRead
+    : never;
+
+/**
  * Returns the response type of the endpoint. Since `produces` is an array, with no schema provided
- * this resolves to a union of all codecs' output types. If a schema is provided, the type is
+ * this resolves from all the matching codecs' types. If a schema is provided, the type is
  * narrowed to the schema's output, as long as all of the schemas are capable of decoding into that
  * shape.
  */
@@ -112,10 +135,7 @@ export type InferResponse<
     // Without the check, a widened mime would match every codec, giving the wrong return type.
     [string] extends [TMimeTypes]
     ? MimeTypesMustBeLiteral
-    : {
-        // Map over `TMimeTypes` as it's a union. Essentially reimplementing distributivity.
-        readonly [TMimeType in TMimeTypes]: InferCodecResponse<TCodecs, TMimeType, TRole>;
-      }[TMimeTypes];
+    : CodecResponsesFor<TCodecs, TMimeTypes, TRole>;
 
 /**
  * What a network request resolves to. Used in the one-off fetch, a route call's return value,

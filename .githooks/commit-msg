@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+msg_file="$1"
+msg="$(head -n1 "$msg_file")"
+
+git_dir="$(git rev-parse --git-dir)"
+
+# skip validation for merge commits
+if [[ -f "$git_dir/MERGE_HEAD" ]]; then
+  exit 0
+fi
+
+types='fix|feat|refactor|chore'
+scopes='project|docs|codecs|plugins|fetch|react-query'
+
+pattern='^($types)!?\(($scopes)(\|($scopes))*\): .+$'
+
+if [[ ! "$msg" =~ $pattern ]]; then
+  echo "Invalid commit message:"
+  echo "  $msg"
+  echo
+  echo "Expected:"
+  echo "  type(scope): description"
+  echo
+  echo "Types:  $types"
+  echo "Scopes: $scopes"
+  exit 1
+fi

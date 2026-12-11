@@ -1,5 +1,3 @@
-/* eslint-disable no-restricted-syntax -- class constructors are always function expressions under the hood */
-
 import type { RequestContext } from '../plugins/context';
 import type { StandardSchemaV1 } from '../standard-schema';
 

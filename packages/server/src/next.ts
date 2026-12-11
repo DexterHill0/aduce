@@ -1,5 +1,3 @@
-/* eslint-disable no-restricted-syntax */
-
 import type { AnyCodec, AnyRoute } from '@aduce/aduce';
 import { HttpStatus } from '@aduce/aduce';
 

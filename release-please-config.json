@@ -1,0 +1,33 @@
+{
+    "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+    "include-component-in-tag": true,
+    "include-v-in-tag": true,
+    "tag-separator": "@",
+    "separate-pull-requests": true,
+    "packages": {
+        "packages/aduce": {
+            "package-name": "aduce",
+            "release-type": "node"
+        },
+        "packages/codecs": {
+            "package-name": "codecs",
+            "release-type": "node"
+        },
+        "packages/logger-pino": {
+            "package-name": "logger-pino",
+            "release-type": "node"
+        },
+        "packages/plugins": {
+            "package-name": "plugins",
+            "release-type": "node"
+        },
+        "packages/react-query": {
+            "package-name": "react-query",
+            "release-type": "node"
+        },
+        "packages/server": {
+            "package-name": "server",
+            "release-type": "node"
+        }
+    }
+}

@@ -72,8 +72,7 @@ export type HandlerArgs<
  */
 export type HandlerResult<TRoute extends AnyRoute> = TRoute extends PassthroughRoute
   ? Response
-  :
-      // From `response.as`.
+  : // From `response.as`.
       | Representation<RouteProduces<TRoute>[number]>
       // From `response.empty`, only where the response schema admits no body.
       | (AllowsEmptyResponse<TRoute> extends true ? EmptyResponse : never);
@@ -103,8 +102,8 @@ type ProducesIncompatible<
 > =
   // Only when every mime fails. One failing out of several is refused by `response.as` instead.
   [RouteProduces<TRoute>[number]] extends [TMismatch]
-  ? RouteResponseIsIncompatibleWithCodec<TMismatch & string>
-  : never;
+    ? RouteResponseIsIncompatibleWithCodec<TMismatch & string>
+    : never;
 
 /**
  * The compile error to return in place of a handler, or `never` when the route's schemas and its

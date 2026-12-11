@@ -20,8 +20,7 @@ const serializeWith = async (
 };
 
 export const hasResponseBody = (response: Response, method: HttpMethods): boolean =>
-  method !== HttpMethod.Head &&
-  !isBodylessStatus(response.status);
+  method !== HttpMethod.Head && !isBodylessStatus(response.status);
 
 export const validateRequestBody = async (
   body: unknown,

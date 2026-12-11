@@ -1,5 +1,3 @@
-/* eslint-disable no-restricted-syntax */
-
 import type { HttpStatuses, StandardSchemaV1 } from '@aduce/aduce';
 import { HttpStatus } from '@aduce/aduce';
 

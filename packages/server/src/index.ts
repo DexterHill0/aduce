@@ -36,6 +36,7 @@ export type {
   NextRouteErrorKinds,
   NextRouteFunction,
   NextRouteParams,
+  RouteHandlerResult,
   RouteHandlers,
 } from './next';
 export {

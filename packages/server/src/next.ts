@@ -1,5 +1,3 @@
-/* eslint-disable no-restricted-syntax */
-
 import type { AnyCodec, AnyRoute } from '@aduce/aduce';
 import { HttpStatus } from '@aduce/aduce';
 
@@ -30,7 +28,7 @@ export class RouteNotFoundError extends RouteError<typeof NextRouteErrorKind.Not
   readonly pathname: string;
 
   constructor(pathname: string) {
-    super(`No route matches "${pathname}".`, NextRouteErrorKind.NotFound, HttpStatus.NotFound);
+    super(`No route matches "${pathname}".`, HttpStatus.NotFound, NextRouteErrorKind.NotFound);
 
     this.name = 'RouteNotFoundError';
     this.pathname = pathname;
@@ -44,8 +42,8 @@ export class MethodNotAllowedError extends RouteError<typeof NextRouteErrorKind.
   constructor(pathname: string, allowed: readonly string[]) {
     super(
       `"${pathname}" does not accept that method. Allowed: ${allowed.join(', ')}.`,
-      NextRouteErrorKind.MethodNotAllowed,
       HttpStatus.MethodNotAllowed,
+      NextRouteErrorKind.MethodNotAllowed,
     );
 
     this.name = 'MethodNotAllowedError';
@@ -83,7 +81,7 @@ export const routeHandler = <
   const TCodecs extends readonly AnyCodec[] = readonly [],
 >(
   route: TRoute,
-  run: (args: HandlerArgs<TRoute>) => Promise<HandlerResult<TRoute, TCodecs>>,
+  run: (args: HandlerArgs<TRoute, TCodecs>) => Promise<HandlerResult<TRoute>>,
   options: RouteHandlerOptions<TCodecs> = {},
 ): [RouteCodecsIncompatible<TRoute, TCodecs>] extends [never]
   ? Readonly<Record<TRoute['method'], NextRouteFunction>>
@@ -95,13 +93,3 @@ export const routeHandler = <
   }) as [RouteCodecsIncompatible<TRoute, TCodecs>] extends [never]
     ? Readonly<Record<TRoute['method'], NextRouteFunction>>
     : RouteCodecsIncompatible<TRoute, TCodecs>;
-
-export type RouteEntry<TRoute extends AnyRoute = AnyRoute> = {
-  readonly route: TRoute;
-  readonly run: (args: never) => Promise<unknown>;
-};
-
-export const handle = <const TRoute extends AnyRoute>(
-  route: TRoute,
-  run: (args: HandlerArgs<TRoute>) => Promise<HandlerResult<TRoute>>,
-): RouteEntry<TRoute> => ({ route, run }) as RouteEntry<TRoute>;

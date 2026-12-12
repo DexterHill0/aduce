@@ -1,3 +1,9 @@
+import type {
+  ConsumesHasMimeWithNoCodec,
+  MimesWithoutCodec,
+  ProducesHasMimeWithNoCodec,
+} from '../codecs/resolve';
+import type { AnyCodec } from '../codecs/types';
 import type { ContentNegotiation } from '../fetch/negotiation';
 import type { SchemaFields } from '../fetch/schemas';
 import type { DefaultContentType } from '../http/content-type';
@@ -71,6 +77,32 @@ export type RouteProduces<TRoute> = TRoute extends { readonly produces: readonly
   ? TRoute['produces']
   : // Defaults to JSON if unspecified.
     readonly [DefaultContentType];
+
+type ConsumesWithoutCodec<TRoute, TCodecs extends readonly AnyCodec[]> = TRoute extends SchemaRoute
+  ? // `consumes` describes a request body, and a bodyless method sends none, so the mime is never
+    // read and no codec has to exist for it.
+    IsBodylessMethod<TRoute['method']> extends true
+    ? never
+    : MimesWithoutCodec<TCodecs, RouteConsumes<TRoute>>
+  : never;
+
+/**
+ * The compile error naming the mimes a route declares that no codec can carry, or `never` when all
+ * of them resolve.
+ *
+ * A route is defined before the codecs are known, so `defineRoute` cannot answer this. Both the
+ * client and the route handler apply it, as either one can be the side holding the wrong codecs.
+ */
+export type RouteMimesWithoutCodec<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[],
+  TUnproducible extends string = MimesWithoutCodec<TCodecs, RouteProduces<TRoute>[number]>,
+  TUnconsumable extends string = ConsumesWithoutCodec<TRoute, TCodecs>,
+> = [TUnproducible] extends [never]
+  ? [TUnconsumable] extends [never]
+    ? never
+    : ConsumesHasMimeWithNoCodec<TUnconsumable>
+  : ProducesHasMimeWithNoCodec<TUnproducible>;
 
 export type RouteBodyNotAllowedForMethod<TMethod extends string> =
   CompileError<`A "${TMethod}" route cannot declare a body schema, as the method sends no body.`>;

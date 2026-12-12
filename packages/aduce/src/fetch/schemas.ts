@@ -10,6 +10,7 @@ import type {
 import type { AnyCodec } from '../codecs/types';
 import type { HttpMethods, IsBodylessMethod } from '../http/method';
 import type { InferSchema, StandardSchemaV1 } from '../standard-schema';
+import type { CompileError, IsCompileError } from '../utils/compile-error';
 import type { NoProperties } from '../utils/types';
 
 /**
@@ -92,9 +93,69 @@ type InferResponseInner<
   ? InferSchema<TResponseSchema, SchemaSideFor<TRole>>
   : ResponseSchemaIsIncompatibleWithCodec<TMismatch & string>;
 
+export type MimeBodiesCannotBeShared<TMimeTypes extends string> =
+  CompileError<`The codecs for "${TMimeTypes}" share no common body shape, so no single value can be encoded by whichever of them is chosen at runtime. Narrow the \`accept\` to a single literal, then supply the body for that one type.`>;
+
+/**
+ * Returns `true` if a single mime's codec is able to encode the combined intersection of all possible
+ * allowed body types from `produces`.
+ */
+type SomeMimeBodySatisfies<
+  TCodecs extends readonly AnyCodec[],
+  TMimeTypes extends string,
+  TCombined,
+> = TMimeTypes extends string
+  ? // Boxed, so a body that is itself a union is tested whole rather than per member.
+    [InferCodecResponse<TCodecs, TMimeTypes, 'serialize'>] extends [TCombined]
+    ? true
+    : never
+  : never;
+
+/**
+ * Returns `TWritten` when a body can be written for every mime at once, and the compile error when the
+ * codecs have nothing in common.
+ */
+type WritableBody<TCodecs extends readonly AnyCodec[], TMimeTypes extends string, TWritten> =
+  // An unresolved codec or a widened mime already failed, so report that error first.
+  IsCompileError<TWritten> extends true
+    ? TWritten
+    : [SomeMimeBodySatisfies<TCodecs, TMimeTypes, TWritten>] extends [never]
+      ? MimeBodiesCannotBeShared<TMimeTypes>
+      : TWritten;
+
+/**
+ * The bodies of every mime in `produces`, combined. An intersection for a writer and a union for a
+ * reader, as `{@link CallResult}` explains.
+ */
+type CodecResponsesFor<
+  TCodecs extends readonly AnyCodec[],
+  TMimeTypes extends string,
+  TRole extends CodecRoles,
+> =
+  // One function per mime, taking what that mime writes and returning what it reads.
+  //
+  // The function boxes each body, so a codec whose own body is a union (such as JSON's), stays whole.
+  // Combining them unboxed would collapse to `never`, because nothing marks which type belongs to a
+  // given codec. A tuple boxes as well, but only yields the intersection, where inferring from a
+  // function gives both directions at once (inferring an argument returns an intersection and
+  // inferring a response type returns a union). This is the same principle behind `UnionToIntersection`.
+  {
+    readonly [TMimeType in TMimeTypes]: (
+      body: InferCodecResponse<TCodecs, TMimeType, 'serialize'>,
+    ) => InferCodecResponse<TCodecs, TMimeType, 'deserialize'>;
+  }[TMimeTypes] extends (body: infer TWritten) => infer TRead
+    ? TRole extends 'serialize'
+      ? // A parameter is contravariant, so the bodies intersect. The accept mime can be resolved at
+        // runtime, so a body has to be assignable to every type in the intersection so any codec
+        // picked is able to handle that body.
+        WritableBody<TCodecs, TMimeTypes, TWritten>
+      : // A return is covariant, so the union of the bodies.
+        TRead
+    : never;
+
 /**
  * Returns the response type of the endpoint. Since `produces` is an array, with no schema provided
- * this resolves to a union of all codecs' output types. If a schema is provided, the type is
+ * this resolves from all the matching codecs' types. If a schema is provided, the type is
  * narrowed to the schema's output, as long as all of the schemas are capable of decoding into that
  * shape.
  */
@@ -112,10 +173,7 @@ export type InferResponse<
     // Without the check, a widened mime would match every codec, giving the wrong return type.
     [string] extends [TMimeTypes]
     ? MimeTypesMustBeLiteral
-    : {
-        // Map over `TMimeTypes` as it's a union. Essentially reimplementing distributivity.
-        readonly [TMimeType in TMimeTypes]: InferCodecResponse<TCodecs, TMimeType, TRole>;
-      }[TMimeTypes];
+    : CodecResponsesFor<TCodecs, TMimeTypes, TRole>;
 
 /**
  * What a network request resolves to. Used in the one-off fetch, a route call's return value,

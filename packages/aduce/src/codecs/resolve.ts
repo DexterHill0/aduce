@@ -12,6 +12,10 @@ import type { AnyCodec, InferCodecDeserialize, InferCodecSerialize } from './typ
 
 export type NoMatchingCodecFoundForMime<TMimeType extends string> =
   CompileError<`No codec declares the mime type "${TMimeType}". Add one to the \`codecs\` option, or change \`consumes\`.`>;
+export type ProducesHasMimeWithNoCodec<TMimeTypes extends string> =
+  CompileError<`\`produces\` lists "${TMimeTypes}", which no codec declares, so the route cannot answer with it. Add a codec for it to the \`codecs\` option, or drop it from \`produces\`.`>;
+export type ConsumesHasMimeWithNoCodec<TMimeType extends string> =
+  CompileError<`\`consumes\` is "${TMimeType}", which no codec declares, so the route cannot read a body sent as it. Add a codec for it to the \`codecs\` option, or change \`consumes\`.`>;
 export type BodySchemaIsIncompatibleWithCodec<TMimeType extends string> =
   CompileError<`The body schema's input type cannot be encoded as "${TMimeType}". Either change \`consumes\` to a codec that accepts it, or narrow the schema.`>;
 export type ResponseSchemaIsIncompatibleWithCodec<TMimeTypes extends string> =
@@ -226,3 +230,22 @@ export type InferSchemaBody<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
 > = InferBodyFromSchemaInner<TInput, TCodecs, TMimeType>;
+
+/**
+ * The mimes in `TMimeTypes` that resolve no codec, or `never` when every one of them does.
+ *
+ * `defineRoute` is the only place this check can't happen, as the available codecs are
+ * unknown at that time. However, it's instead checked on the route handler for that route.
+ */
+export type MimesWithoutCodec<
+  TCodecs extends readonly AnyCodec[],
+  TMimeTypes extends string,
+> = TMimeTypes extends string
+  ? // A widened mime resolves every codec rather than none, so it is not reported here. The literal
+    // check in `InferResponse` catches that instead.
+    IsWidenedMime<TMimeTypes> extends true
+    ? never
+    : [FindCodecByMime<InstalledCodecs<TCodecs>, TMimeTypes>] extends [never]
+      ? TMimeTypes
+      : never
+  : never;

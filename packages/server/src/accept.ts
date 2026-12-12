@@ -1,30 +1,34 @@
-import { ContentType, getMimeType } from '@aduce/aduce';
+import { DEFAULT_PRODUCES } from '@aduce/aduce';
+import Negotiator from 'negotiator';
 
-const DEFAULT_QUALITY = 1;
+import { NotAcceptableError } from './errors';
 
-const parseQuality = (part: string): number => {
-  const match = /;\s*q=([\d.]+)/i.exec(part);
+/**
+ * `negotiator` reads the header off a request, and takes an absent/undefined one as a wildcard.
+ */
+const negotiatorFor = (acceptHeaderValue: string | null | undefined): Negotiator =>
+  new Negotiator({ headers: { accept: acceptHeaderValue || undefined } });
 
-  if (!match?.[1]) {
-    return DEFAULT_QUALITY;
+/**
+ * The mime types a request will take, most preferred first, wildcards included.
+ */
+export const parseAcceptHeader = (value: string | null | undefined): readonly string[] =>
+  negotiatorFor(value).mediaTypes();
+
+/**
+ * The mime a route answers a request with.
+ *
+ * An accept header with a mime the route cannot respond with is a 406.
+ */
+export const resolveAccept = (
+  acceptHeaderValue: string | null | undefined,
+  produces: readonly string[] | undefined,
+): string => {
+  const best = negotiatorFor(acceptHeaderValue).mediaType(produces ?? DEFAULT_PRODUCES);
+
+  if (best === undefined) {
+    throw new NotAcceptableError(acceptHeaderValue ?? '');
   }
 
-  const quality = Number.parseFloat(match[1]);
-
-  return Number.isNaN(quality) ? DEFAULT_QUALITY : quality;
-};
-
-export const parseAccept = (accept: string | null | undefined): readonly string[] => {
-  if (!accept) {
-    return [ContentType.Json];
-  }
-
-  const candidates = accept
-    .split(',')
-    .map((part) => ({ mimeType: getMimeType(part), quality: parseQuality(part) }))
-    .filter(({ mimeType, quality }) => mimeType !== '' && quality > 0 && !mimeType.includes('*'))
-    .sort((left, right) => right.quality - left.quality)
-    .map(({ mimeType }) => mimeType);
-
-  return candidates.length > 0 ? candidates : [ContentType.Json];
+  return best;
 };

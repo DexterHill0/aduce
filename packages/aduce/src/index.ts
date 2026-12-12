@@ -27,8 +27,11 @@ export type {
 export type {
   BodySchemaIsIncompatibleWithCodec,
   CodecRoles,
+  ConsumesHasMimeWithNoCodec,
   MimesIncompatibleWithSchema,
+  MimesWithoutCodec,
   NoMatchingCodecFoundForMime,
+  ProducesHasMimeWithNoCodec,
   ResponseSchemaIsIncompatibleWithCodec,
 } from './codecs/resolve';
 export type {
@@ -78,6 +81,7 @@ export type {
   InferCallBody,
   InferErrorDetails,
   InferResponse,
+  MimeBodiesCannotBeShared,
   SchemasFor,
 } from './fetch/schemas';
 
@@ -105,7 +109,7 @@ export {
   isBodylessMethod,
 } from './http/method';
 export type { BodylessStatuses, HttpStatuses } from './http/status';
-export { BODYLESS_STATUS, HttpStatus } from './http/status';
+export { BODYLESS_STATUS, HttpStatus, isBodylessStatus } from './http/status';
 export type {
   ErrorContext,
   RequestContext,
@@ -139,6 +143,7 @@ export type {
   RouteBodySchema,
   RouteConsumes,
   RouteErrorSchema,
+  RouteMimesWithoutCodec,
   RouteProduces,
   RouteQuerySchema,
   RouteResponseSchema,
@@ -172,9 +177,10 @@ export type {
   Serializers,
 } from './serializers/types';
 export type {
+  AduceErrorBody,
   InferSchema,
   StandardSchemaV1,
 } from './standard-schema';
 export { shape, voidSchema } from './standard-schema';
 export type { BRAND_SYMBOL, Brand } from './utils/brand';
-export type { CompileError } from './utils/compile-error';
+export type { CompileError, IsCompileError } from './utils/compile-error';

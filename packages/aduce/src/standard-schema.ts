@@ -35,3 +35,25 @@ export const voidSchema = (): StandardSchemaV1<undefined, undefined> => ({
         : { issues: [{ message: 'Expected an empty response body.' }] },
   },
 });
+
+/**
+ * The shape of error a route may return if it didn't handler didn't return an error of its own.
+ * For example, this shape will be returned if route rejects a request because it can't handle
+ * a certain Content-Type, as the error occurred before execution ever entered the user's handler.
+ *
+ * If specifying an error schema in `{@link SchemaFields.error}`, make the validation a union
+ * of this error shape and your own error shape, otherwise validation will reject this shape of
+ * error if it's returned.
+ *
+ * @example
+ * const AduceError = z.object({
+ *   message: z.string(),
+ *   details: z.unknown(),
+ * });
+ *
+ * schemas: { error: z.union([AduceError, MyErrorSchema]) }
+ */
+export type AduceErrorBody = {
+  readonly message: string;
+  readonly details: unknown;
+};

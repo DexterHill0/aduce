@@ -24,6 +24,7 @@ import type {
   RouteBodySchema,
   RouteConsumes,
   RouteErrorSchema,
+  RouteMimesWithoutCodec,
   RouteProduces,
   RouteQuerySchema,
   RouteResponseSchema,
@@ -209,6 +210,23 @@ export type RouteMethod<
 };
 
 /**
+ * Check that every mime in `consumes` and `produces` resolves a codec, otherwise it returns a
+ * compile error.
+ *
+ * Per route rather than on the whole client, so one unusable route fails where it is called rather
+ * than taking every other route down with it.
+ */
+type CheckedRouteMethod<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[],
+  TQuerySerializer extends AnyQuerySerializer,
+  TParamsSerializer extends AnyParamsSerializer,
+  TMissing = RouteMimesWithoutCodec<TRoute, TCodecs>,
+> = [TMissing] extends [never]
+  ? RouteMethod<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>
+  : TMissing;
+
+/**
  * The client containing the routes, under the names they were given.
  */
 export type Client<
@@ -217,7 +235,7 @@ export type Client<
   TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
 > = {
-  readonly [TName in keyof TRoutes]: RouteMethod<
+  readonly [TName in keyof TRoutes]: CheckedRouteMethod<
     TRoutes[TName],
     TCodecs,
     TQuerySerializer,

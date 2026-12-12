@@ -1,10 +1,19 @@
-export type UnionToIntersection<TUnion> = (
-  TUnion extends unknown
-    ? (value: TUnion) => void
-    : never
-) extends (value: infer TIntersection) => void
-  ? TIntersection
-  : never;
+/**
+ * The intersection of a union's members, by putting each in a parameter position and inferring them
+ * back out, as a parameter is contravariant.
+ *
+ * A union is flat, so no member of one is itself a union. `JsonValue | Blob` is not two members, it
+ * is every member of `JsonValue` plus `Blob`, and all of them get intersected, so the result is
+ * `never` rather than `JsonValue & Blob`. Where the parts have to stay apart, box each in a tuple or
+ * a function first, as `CodecResponsesFor` does.
+ */
+export type UnionToIntersection<TUnion> =
+  // Distributes, so each member becomes its own single parameter function.
+  (TUnion extends unknown ? (value: TUnion) => void : never) extends (
+    value: infer TIntersection,
+  ) => void
+    ? TIntersection
+    : never;
 
 export type ElementType<TArray> = TArray extends readonly (infer TElement)[] ? TElement : never;
 

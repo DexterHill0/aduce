@@ -5,3 +5,5 @@ declare const ERROR_SYMBOL: unique symbol;
  * nothing can satisfy one by accident.
  */
 export type CompileError<T> = { readonly [ERROR_SYMBOL]: T };
+
+export type IsCompileError<T> = [T] extends [CompileError<unknown>] ? true : false;

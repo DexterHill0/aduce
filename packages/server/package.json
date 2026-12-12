@@ -20,5 +20,8 @@
   },
   "devDependencies": {
     "@aduce/aduce": "link:../aduce"
+  },
+  "dependencies": {
+    "negotiator": "^1.1.0"
   }
 }

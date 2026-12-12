@@ -3,6 +3,7 @@ import {
   BODYLESS_STATUS,
   DEFAULT_CONSUMES,
   DEFAULT_PRODUCES,
+  dropHeaders,
   findCodecForMime,
   getMimeType,
   HttpHeader,
@@ -17,6 +18,10 @@ import {
   RouteError,
   UnsupportedMediaTypeError,
 } from './errors';
+import type { ResponseHeaders } from './headers';
+import { FORBIDDEN_RESPONSE_HEADERS } from './headers';
+import type { EmptyResponse, Representation } from './representation';
+import { emptyResponse, representationOf, toRepresentation } from './representation';
 
 /**
  * An empty POST request's `body` is still a `ReadableStream`, so simply checking if the body
@@ -103,7 +108,7 @@ export const encodeResponseBody = async (
   if (value === undefined || value === null) {
     return new Response(null, {
       status: context.getStatus() ?? BODYLESS_STATUS.NoContent,
-      headers: context.headers,
+      headers: dropHeaders(context.headers, FORBIDDEN_RESPONSE_HEADERS),
     });
   }
 
@@ -117,7 +122,7 @@ export const encodeResponseBody = async (
     if (codec) {
       const headers = new Headers(context.headers);
 
-      headers.set(HttpHeader.ContentType, mimeType);
+  const headers = dropHeaders(context.headers, FORBIDDEN_RESPONSE_HEADERS);
 
       return new Response(await serializeWith(codec, value, { headers }), {
         status: context.getStatus() ?? HttpStatus.Ok,
@@ -125,6 +130,7 @@ export const encodeResponseBody = async (
       });
     }
   }
+  headers.set(HttpHeader.ContentType, chosen);
 
   throw new NotAcceptableError(accept ?? '');
 };

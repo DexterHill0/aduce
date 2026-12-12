@@ -1,12 +1,13 @@
 import type { AnyCodec } from '../codecs/types';
 import { DEFAULT_PRODUCES } from '../http/content-type';
-import { HttpHeader, mergeHeaders } from '../http/headers';
+import { dropHeaders, HttpHeader, mergeHeaders } from '../http/headers';
 import { isBodylessMethod } from '../http/method';
 import type { RequestContext } from '../plugins/context';
 import { type InitializedHooks, initializePlugins } from '../plugins/registry';
 import type { StandardSchemaV1 } from '../standard-schema';
 import { AduceError, AduceErrorKind, normalizeError, toAduceError } from './errors';
 import { runErrorHooks, runRequestHooks, runResponseHooks, runSuccessHooks } from './hooks';
+import { FORBIDDEN_REQUEST_HEADERS } from './negotiation';
 import type { RequestOptions } from './options';
 import {
   buildRequestBody,
@@ -134,9 +135,11 @@ export const executeRequest = async <TRes = unknown>(
   const controller = new AbortController();
   const signal = initializedOptions.signal ?? controller.signal;
   const method = initializedOptions.method;
-  const headers = mergeHeaders(initializedOptions.headers);
   const codecs = initializedOptions.codecs ?? [];
   const passthrough = initializedOptions.passthrough === true;
+  const merged = mergeHeaders(initializedOptions.headers);
+  // A passthrough defines no codecs, so it forwards an incoming request's headers as they are.
+  const headers = passthrough ? merged : dropHeaders(merged, FORBIDDEN_REQUEST_HEADERS);
   const produces = passthrough ? [] : (initializedOptions.produces ?? DEFAULT_PRODUCES);
   // Unlike produces, no consumes set means no content in the body, so leave it undefined rather than
   // defaulting to `DEFAULT_CONSUMES`.

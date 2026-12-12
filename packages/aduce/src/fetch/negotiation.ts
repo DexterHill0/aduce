@@ -1,3 +1,5 @@
+import type { GuardedHeaderFields } from '../http/headers';
+import { HttpHeader } from '../http/headers';
 import type { HttpMethods, IsBodylessMethod } from '../http/method';
 import type { CompileError } from '../utils/compile-error';
 import type { NoProperties } from '../utils/types';
@@ -7,18 +9,19 @@ type UseContentTypeConfigOption =
 type UseProducesConfigOption =
   CompileError<'Providing the `Accept` header is forbidden. Use the `produces` config option instead, as this will provide stricter type checking.'>;
 
-export type CommonHeaders = {
+/**
+ * The request headers a caller may not set, removed from every non-passthrough request. These are
+ * forbidden because `consumes` and `produces` write them instead, which is the stricter method.
+ */
+export const FORBIDDEN_REQUEST_HEADERS = [HttpHeader.ContentType, HttpHeader.Accept] as const;
+
+type ForbiddenRequestHeaders = {
+  readonly [HttpHeader.ContentType]: UseContentTypeConfigOption;
+  readonly [HttpHeader.Accept]: UseProducesConfigOption;
+};
+
+export type CommonHeaders = GuardedHeaderFields<ForbiddenRequestHeaders> & {
   readonly authorization?: string;
-  // Forbidden as the `consumes` option takes precedence.
-  // Yes, someone could write `cOntent-type` or `CONTENT-TyPE`, or any other case variation, but
-  // that's dumb anyway and it would just ovewritten by `consumes`.
-  readonly 'content-type'?: UseContentTypeConfigOption;
-  readonly 'Content-Type'?: UseContentTypeConfigOption;
-  readonly 'CONTENT-TYPE'?: UseContentTypeConfigOption;
-  // Forbidden as the `produces` option takes precedence, for the same reasons as above.
-  readonly accept?: UseProducesConfigOption;
-  readonly Accept?: UseProducesConfigOption;
-  readonly ACCEPT?: UseProducesConfigOption;
 };
 
 export type CustomHeaders<THeaders extends Record<string, string> = Record<string, never>> =
@@ -31,10 +34,10 @@ export type CustomHeaders<THeaders extends Record<string, string> = Record<strin
 type PassthroughHeaders = Readonly<Record<string, string | undefined>>;
 
 export type HeadersFor<TPassthrough extends boolean> = TPassthrough extends true
-  ? // Passthrough uses plain headers.
+  ? // Passthrough uses plain headers, and forwards headers as they are.
     PassthroughHeaders | Headers
-  : // Otherwise use the custom headers with forbidden options to prevent collisions with codecs.
-    CustomHeaders<Record<string, string>> | Headers;
+  : // Otherwise use the custom headers with forbidden keys to prevent collisions with codecs.
+    CustomHeaders<Record<string, string>>;
 
 export type Produces = readonly [string, ...string[]];
 

@@ -88,8 +88,12 @@ export {
   DEFAULT_CONTENT_TYPE,
   DEFAULT_PRODUCES,
 } from './http/content-type';
-export type { HttpHeaders } from './http/headers';
-export { HttpHeader, mergeHeaders } from './http/headers';
+export type {
+  GuardedHeaderFields,
+  HeaderGuards,
+  HttpHeaders,
+} from './http/headers';
+export { dropHeaders, HttpHeader, mergeHeaders } from './http/headers';
 export type {
   BodylessMethods,
   HttpMethods,

@@ -70,6 +70,12 @@ export type RequestOptions<
     readonly serializers?: Serializers<TQuerySerializer, TParamsSerializer>;
     readonly plugins?: readonly FetchPlugin[];
     readonly baseUrl?: string;
+    /**
+     * `Content-Type` and `Accept` are refused, as `consumes` and `produces` may declare those.
+     * This only applies for literal header keys. Any header keys that are plain widened strings
+     * will not get this check, however, they will be ignored, so it is not recommended to set
+     * them.
+     */
     readonly headers?: HeadersFor<TPassthrough>;
     readonly query?: InferQueryType<TQuerySerializer, TQuerySchema>;
     readonly method: TMethod;

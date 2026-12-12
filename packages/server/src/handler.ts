@@ -25,6 +25,7 @@ import { createResponseContext, decodeRequestBody, encodeResponseBody } from './
 import type { RouteErrorInfo, RouteValidationField } from './errors';
 import { RouteValidationError, toRouteErrorInfo } from './errors';
 import type { EmptyResponse, Representation } from './representation';
+import { withRequestId } from './requestId';
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
@@ -156,6 +157,8 @@ export type RouteHandlerOptions<TCodecs extends readonly AnyCodec[] = readonly [
  */
 export type RouteHandlersConfig<TErrorBody> = {
   readonly toErrorResponse: ToErrorResponse<TErrorBody>;
+
+  readonly onRequestComplete?: OnRequestComplete;
 };
 
 /**
@@ -171,8 +174,8 @@ export type RequestHandlerOptions<
  * Turns a failure into the payload a client receives.
  *
  * Every field of `RouteErrorInfo` is safe to send. It's recommended to keep `requestId` in the
- * payload, so a client can quote it against a log line to match the two requests. This is
- * set automatically in the `x-request-id` header too.
+ * payload, so a client can quote it against a log line to match the two requests. Every response
+ * carries it in `x-request-id` as well, which a browser's network pane shows and a payload does not.
  *
  * ```ts
  * const toErrorResponse: ToErrorResponse<ApiError> = (error, { requestId }) => ({
@@ -192,7 +195,8 @@ export type ToErrorResponse<TBody> = (
 export type ErrorResponseInit = {
   readonly requestId: string;
   /**
-   * What the handler set on `response.headers` before it failed.
+   * What the handler set on `response.headers` before it failed. `x-request-id` is added after this
+   * returns, so setting it here has no effect.
    */
   readonly headers: Headers;
 };
@@ -203,15 +207,34 @@ export type ErrorResponse<TBody> = {
   readonly body: TBody;
 };
 
+/**
+ * What one inbound request amounted to.
+ */
+export type RequestCompleteContext = {
+  readonly request: Request;
+  readonly requestId: string;
+  readonly status: number;
+  readonly durationMs: number;
+} & (
+  | { readonly error?: never; readonly cause?: never }
+  | { readonly error: RouteErrorInfo; readonly cause: unknown }
+);
+
+/**
+ * Reports one inbound request, once, after it has been answered.
+ *
+ * It cannot change the response and cannot fail the request. Its own failure is reported on the
+ * console and otherwise ignored.
+ */
+export type OnRequestComplete = (context: RequestCompleteContext) => void | Promise<void>;
+
 export const respondToError = async <TErrorBody>(
-  error: unknown,
+  error: RouteErrorInfo,
   headers: Headers,
   toErrorResponse: ToErrorResponse<TErrorBody>,
   requestId: string,
 ): Promise<Response> => {
-  headers.set(HttpHeader.RequestId, requestId);
-
-  const response = await toErrorResponse(toRouteErrorInfo(error), { requestId, headers });
+  const response = await toErrorResponse(error, { requestId, headers });
 
   // Always JSON, as `decodeErrorResponseBody` reads an error with any installed codec rather than
   // the route's `produces`, and every client has the JSON as a default.
@@ -252,18 +275,111 @@ type AnyRun = (args: Record<string, unknown>) => Promise<unknown>;
 const requestIdOf = (request: Request): string =>
   request.headers.get(HttpHeader.RequestId) ?? globalThis.crypto.randomUUID();
 
-const passthroughHandler = (
-  run: AnyRun,
-  toErrorResponse: ToErrorResponse<unknown>,
-): RequestHandler => {
+type ResolvedConfig = {
+  readonly toErrorResponse: ToErrorResponse<unknown>;
+  readonly onRequestComplete: OnRequestComplete | undefined;
+};
+
+/**
+ * Tags a response with the id its log lines carry, so a client can quote one against the other.
+ */
+const withRequestIdHeader = (response: Response, requestId: string): Response => {
+  try {
+    response.headers.set(HttpHeader.RequestId, requestId);
+
+    return response;
+  } catch {
+    // Immutable headers, which a response forwarded from `fetch` or built by `Response.redirect`
+    // has and nothing can test for. Rebuilding every response instead would flatten a
+    // `NextResponse` into a plain one and lose its cookie handling.
+    const headers = new Headers(response.headers);
+
+    headers.set(HttpHeader.RequestId, requestId);
+
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+};
+
+/**
+ * Answers a failure through the error mapper and reports the outcome once.
+ */
+const runScoped = async (
+  request: Request,
+  requestId: string,
+  errorHeaders: Headers,
+  { toErrorResponse, onRequestComplete }: ResolvedConfig,
+  run: () => Promise<Response>,
+): Promise<Response> => {
+  const startTime = globalThis.performance.now();
+
+  const report = async (context: Omit<RequestCompleteContext, 'request' | 'requestId'>) => {
+    if (!onRequestComplete) {
+      return;
+    }
+
+    try {
+      await onRequestComplete({ ...context, request, requestId } as RequestCompleteContext);
+    } catch (reportError) {
+      console.error('`onRequestComplete` threw:', reportError);
+    }
+  };
+
+  const durationMs = () => globalThis.performance.now() - startTime;
+
+  let response: Response;
+
+  try {
+    response = withRequestIdHeader(await run(), requestId);
+  } catch (thrown) {
+    const error = toRouteErrorInfo(thrown);
+
+    try {
+      response = withRequestIdHeader(
+        await respondToError(error, errorHeaders, toErrorResponse, requestId),
+        requestId,
+      );
+    } catch (mapperError) {
+      // The mapper itself failed, so there is no shape left to answer with. Report it and let the
+      // host deal with the throw, rather than inventing a body the route never declared.
+      await report({ status: error.status, durationMs: durationMs(), error, cause: mapperError });
+
+      throw mapperError;
+    }
+
+    await report({ status: response.status, durationMs: durationMs(), error, cause: thrown });
+
+    return response;
+  }
+
+  await report({ status: response.status, durationMs: durationMs() });
+
+  return response;
+};
+
+const runRequest = (
+  request: Request,
+  requestId: string,
+  errorHeaders: Headers,
+  config: ResolvedConfig,
+  run: () => Promise<Response>,
+): Promise<Response> =>
+  withRequestId(requestId, () => runScoped(request, requestId, errorHeaders, config, run));
+
+const passthroughHandler = (run: AnyRun, config: ResolvedConfig): RequestHandler => {
   return async (request, params) => {
     const requestId = requestIdOf(request);
 
-    try {
-      return (await run({ request, params, requestId })) as Response;
-    } catch (error) {
-      return respondToError(error, new Headers(), toErrorResponse, requestId);
-    }
+    return runRequest(
+      request,
+      requestId,
+      new Headers(),
+      config,
+      async () => (await run({ request, params, requestId })) as Response,
+    );
   };
 };
 
@@ -271,7 +387,7 @@ const schemaHandler = (
   route: SchemaRoute,
   run: AnyRun,
   options: RouteHandlerOptions<readonly AnyCodec[]>,
-  toErrorResponse: ToErrorResponse<unknown>,
+  config: ResolvedConfig,
 ): RequestHandler => {
   const querySerializer = options.querySerializer ?? defaultQuerySerializer;
 
@@ -279,7 +395,7 @@ const schemaHandler = (
     const response = createResponseContext();
     const requestId = requestIdOf(request);
 
-    try {
+    return runRequest(request, requestId, response.headers, config, async () => {
       const { searchParams } = new URL(request.url);
 
       // Resolved first, so the handler is told what was asked for and an unencodable request fails
@@ -305,9 +421,7 @@ const schemaHandler = (
       });
 
       return await encodeResponseBody(result, options.codecs, route.produces, response);
-    } catch (error) {
-      return respondToError(error, response.headers, toErrorResponse, requestId);
-    }
+    });
   };
 };
 
@@ -323,11 +437,14 @@ export const createRequestHandler = <
   ? RequestHandler
   : RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody> => {
   const anyRun = run as unknown as AnyRun;
-  const toErrorResponse = options.toErrorResponse as ToErrorResponse<unknown>;
+  const config: ResolvedConfig = {
+    toErrorResponse: options.toErrorResponse as ToErrorResponse<unknown>,
+    onRequestComplete: options.onRequestComplete,
+  };
 
   const handler = route.passthrough
-    ? passthroughHandler(anyRun, toErrorResponse)
-    : schemaHandler(route, anyRun, options, toErrorResponse);
+    ? passthroughHandler(anyRun, config)
+    : schemaHandler(route, anyRun, options, config);
 
   return handler as [RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>] extends [never]
     ? RequestHandler

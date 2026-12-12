@@ -19,7 +19,8 @@
     "@aduce/aduce": "^0.1.0"
   },
   "devDependencies": {
-    "@aduce/aduce": "link:../aduce"
+    "@aduce/aduce": "link:../aduce",
+    "@types/node": "^26.6.12"
   },
   "dependencies": {
     "negotiator": "^1.1.0"

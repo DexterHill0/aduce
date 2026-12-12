@@ -20,9 +20,9 @@ export type PinoLoggerOptions = {
    */
   readonly enabled?: boolean | (() => boolean | Promise<boolean>);
   /**
-   * Optionally set a request ID header. Disabled by default to avoid changing request behavior.
+   * The request header every line's `requestId` is read from, `x-request-id` by default.
    */
-  readonly requestIdHeader?: string | false;
+  readonly requestIdHeader?: string;
   /**
    * Request/response headers and bodies are omitted unless enabled here.
    */
@@ -122,23 +122,14 @@ const getErrorFields = (context: ErrorContext): Record<string, unknown> => ({
   },
 });
 
-const requestIdFor = (context: RequestContext, headerName: string | false): string => {
-  if (headerName) {
-    const existingId = context.headers.get(headerName);
+/**
+ * Stands in for an id that is not on the call. A fresh one would group that call's own lines and
+ * match nothing else, which reads like a working id and is not one.
+ */
+const MISSING_REQUEST_ID = 'missing';
 
-    if (existingId) {
-      return existingId;
-    }
-
-    const requestId = globalThis.crypto.randomUUID();
-
-    context.headers.set(headerName, requestId);
-
-    return requestId;
-  }
-
-  return globalThis.crypto.randomUUID();
-};
+const requestIdFor = (context: RequestContext, headerName: string): string =>
+  context.headers.get(headerName) ?? MISSING_REQUEST_ID;
 
 const getRequestFields = (
   context: RequestContext,
@@ -212,7 +203,7 @@ const getErrorLogFields = (
 export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
   const timings = new WeakMap<object, RequestLogState>();
   const maxPreviewLength = options.maxPreviewLength ?? 150;
-  const requestIdHeader = options.requestIdHeader ?? false;
+  const requestIdHeader = options.requestIdHeader ?? HttpHeader.RequestId;
   const redacted = new Set(
     [...REDACTED_HEADERS, ...(options.redactHeaders ?? [])].map((name) => name.toLowerCase()),
   );

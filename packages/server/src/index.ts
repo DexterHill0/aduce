@@ -21,6 +21,8 @@ export type {
   ErrorResponseInit,
   HandlerArgs,
   HandlerResult,
+  OnRequestComplete,
+  RequestCompleteContext,
   RequestHandler,
   RequestHandlerOptions,
   RouteHandlerOptions,
@@ -44,3 +46,4 @@ export {
   toNextRoute,
 } from './next';
 export type { EmptyResponse, Representation } from './representation';
+export { currentRequestId, forwardRequestId } from './requestId';

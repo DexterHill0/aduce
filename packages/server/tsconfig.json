@@ -7,7 +7,8 @@
     "paths": {
       "@aduce/aduce": ["../aduce/src/index.ts"],
       "@/*": ["../aduce/src/*"]
-    }
+    },
+    "types": ["node"]
   },
   "include": ["src"]
 }

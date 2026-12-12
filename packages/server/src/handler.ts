@@ -10,6 +10,7 @@ import type {
   PassthroughRoute,
   RouteBodySchema,
   RouteConsumes,
+  RouteErrorSchema,
   RouteMimesWithoutCodec,
   RouteProduces,
   RouteQuerySchema,
@@ -17,19 +18,12 @@ import type {
   SchemaRoute,
   StandardSchemaV1,
 } from '@aduce/aduce';
-import {
-  AduceError,
-  type AduceErrorBody,
-  defaultQuerySerializer,
-  HttpHeader,
-  HttpStatus,
-  mergeHeaders,
-} from '@aduce/aduce';
+import { defaultQuerySerializer, HttpHeader, mergeHeaders } from '@aduce/aduce';
 import { resolveAccept } from './accept';
 import type { AllowsEmptyResponse, HandlerResponse } from './body';
 import { createResponseContext, decodeRequestBody, encodeResponseBody } from './body';
-import type { RouteValidationField } from './errors';
-import { RouteError, RouteValidationError } from './errors';
+import type { RouteErrorInfo, RouteValidationField } from './errors';
+import { RouteValidationError, toRouteErrorInfo } from './errors';
 import type { EmptyResponse, Representation } from './representation';
 
 type Prettify<T> = { [K in keyof T]: T[K] } & {};
@@ -107,12 +101,9 @@ type ProducesIncompatible<
     : never;
 
 /**
- * The compile error to return in place of a handler, or `never` when the route's schemas and its
- * codecs agree.
- *
- * A mime with no codec is reported before either schema check. The two failures are separate: a mime
- * nothing can encode is always a mistake, where a schema that one of several codecs cannot carry is
- * recoverable by naming a different mime.
+ * Fully validates a route's I/O. It checks that the route's `consumes` and `produces` have associated
+ * `codecs` and, if any schemas are set, that their inputs are assignable to the codecs `consumes`
+ * and `produces` map to.
  */
 export type RouteCodecsIncompatible<
   TRoute extends AnyRoute,
@@ -126,98 +117,106 @@ export type RouteCodecsIncompatible<
     : never
   : TMissing;
 
+export type ErrorBodyIsIncompatibleWithSchema =
+  CompileError<"The type `toErrorResponse` returns is not accepted by this route's `error` schema. Either widen the schema, or change the return type.">;
+
+type ErrorBodyMismatch<TRoute extends AnyRoute, TErrorBody> =
+  RouteErrorSchema<TRoute> extends StandardSchemaV1
+    ? // If the return type of `toErrorResponse` is assignable to the schema's input, return never.
+      [TErrorBody] extends [InferSchema<RouteErrorSchema<TRoute>, 'input'>]
+      ? never
+      : // Otherwise, return a compile error.
+        ErrorBodyIsIncompatibleWithSchema
+    : never;
+
+/**
+ * The compile error to return in place of a handler, or `never` when the route is fully validated.
+ */
+export type RouteHandlerIncompatible<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[],
+  TErrorBody,
+  TCodecsIncompatible = RouteCodecsIncompatible<TRoute, TCodecs>,
+> = [TCodecsIncompatible] extends [never]
+  ? ErrorBodyMismatch<TRoute, TErrorBody>
+  : TCodecsIncompatible;
+
+/**
+ * What one route sets for itself.
+ */
 export type RouteHandlerOptions<TCodecs extends readonly AnyCodec[] = readonly []> = {
   readonly codecs?: TCodecs;
 
   readonly querySerializer?: AnyQuerySerializer;
-
-  readonly toErrorResponse?: (
-    error: unknown,
-    init: ErrorResponseInit,
-  ) => Response | Promise<Response>;
 };
 
+/**
+ * What every route handler shares. The error mapper is required, as Aduce defines no error shape of its
+ * own.
+ */
+export type RouteHandlersConfig<TErrorBody> = {
+  readonly toErrorResponse: ToErrorResponse<TErrorBody>;
+};
+
+/**
+ * Everything a request handler needs. Contains a route's own options, plus the shared config that
+ * `createRouteHandlers` supplies.
+ */
+export type RequestHandlerOptions<
+  TCodecs extends readonly AnyCodec[],
+  TErrorBody,
+> = RouteHandlerOptions<TCodecs> & RouteHandlersConfig<TErrorBody>;
+
+/**
+ * Turns a failure into the payload a client receives.
+ *
+ * Every field of `RouteErrorInfo` is safe to send. It's recommended to keep `requestId` in the
+ * payload, so a client can quote it against a log line to match the two requests. This is
+ * set automatically in the `x-request-id` header too.
+ *
+ * ```ts
+ * const toErrorResponse: ToErrorResponse<ApiError> = (error, { requestId }) => ({
+ *   status: error.status,
+ *   body:
+ *     error.kind === 'validation'
+ *       ? { kind: error.kind, message: error.message, requestId, issues: error.issues }
+ *       : { kind: error.kind, message: error.message, requestId },
+ * });
+ * ```
+ */
+export type ToErrorResponse<TBody> = (
+  error: RouteErrorInfo,
+  init: ErrorResponseInit,
+) => ErrorResponse<TBody> | Promise<ErrorResponse<TBody>>;
+
 export type ErrorResponseInit = {
-  readonly status: HttpStatuses;
+  readonly requestId: string;
+  /**
+   * What the handler set on `response.headers` before it failed.
+   */
   readonly headers: Headers;
 };
 
-/**
- * The message for a failure the API gave no payload for.
- */
-const nameOf = (error: unknown, status: HttpStatuses): string => {
-  // The status text only describes the status being answered with.
-  if (error instanceof AduceError && error.statusText !== '' && error.status === status) {
-    return error.statusText;
-  }
-
-  return error instanceof Error ? error.message : 'Request failed.';
+export type ErrorResponse<TBody> = {
+  readonly status: HttpStatuses;
+  readonly headers?: HeadersInit;
+  readonly body: TBody;
 };
 
-/**
- * The payload the route's `error` schema parsed, untouched, or `AduceErrorBody` for any other
- * failure.
- */
-export const toErrorResponseBody = (error: unknown, status: HttpStatuses): unknown => {
-  const parsed = error instanceof AduceError ? error.details : undefined;
-
-  if (parsed !== undefined && parsed !== null) {
-    return parsed;
-  }
-
-  return {
-    message: nameOf(error, status),
-    details: error instanceof RouteError ? error.details : null,
-  } satisfies AduceErrorBody;
-};
-
-const defaultErrorResponse = (error: unknown, init: ErrorResponseInit): Response =>
-  Response.json(toErrorResponseBody(error, init.status), {
-    status: init.status,
-    headers: init.headers,
-  });
-
-const MAX_STATUS = 599;
-
-/**
- * A failed call keeps the status it failed with, so an upstream `401` is not reported as a `500`.
- */
-const statusOf = (error: unknown): HttpStatuses => {
-  if (error instanceof RouteError) {
-    return error.status;
-  }
-
-  // Only a failing status is kept. A response schema rejecting a `200` would otherwise answer the
-  // failure as a success.
-  if (
-    error instanceof AduceError &&
-    error.status >= HttpStatus.BadRequest &&
-    error.status <= MAX_STATUS
-  ) {
-    return error.status as HttpStatuses;
-  }
-
-  return HttpStatus.InternalServerError;
-};
-
-export const respondToError = async (
+export const respondToError = async <TErrorBody>(
   error: unknown,
   headers: Headers,
-  toErrorResponse: RouteHandlerOptions['toErrorResponse'],
-  requestId?: string,
+  toErrorResponse: ToErrorResponse<TErrorBody>,
+  requestId: string,
 ): Promise<Response> => {
-  if (requestId !== undefined) {
-    headers.set(HttpHeader.RequestId, requestId);
-  }
+  headers.set(HttpHeader.RequestId, requestId);
 
-  const response = await (toErrorResponse ?? defaultErrorResponse)(error, {
-    status: statusOf(error),
-    headers,
-  });
+  const response = await toErrorResponse(toRouteErrorInfo(error), { requestId, headers });
 
-  return new Response(response.body, {
+  // Always JSON, as `decodeErrorResponseBody` reads an error with any installed codec rather than
+  // the route's `produces`, and every client has the JSON as a default.
+  return Response.json(response.body, {
     status: response.status,
-    statusText: response.statusText,
     headers: mergeHeaders(headers, response.headers),
   });
 };
@@ -247,13 +246,15 @@ export type RequestHandler = (
 
 type AnyRun = (args: Record<string, unknown>) => Promise<unknown>;
 
-/** A caller's own id is kept, so one id covers every hop of a request. */
+/**
+ * A caller's own id is kept, so one id covers every stage of a request.
+ */
 const requestIdOf = (request: Request): string =>
   request.headers.get(HttpHeader.RequestId) ?? globalThis.crypto.randomUUID();
 
 const passthroughHandler = (
   run: AnyRun,
-  toErrorResponse: RouteHandlerOptions['toErrorResponse'],
+  toErrorResponse: ToErrorResponse<unknown>,
 ): RequestHandler => {
   return async (request, params) => {
     const requestId = requestIdOf(request);
@@ -270,7 +271,7 @@ const schemaHandler = (
   route: SchemaRoute,
   run: AnyRun,
   options: RouteHandlerOptions<readonly AnyCodec[]>,
-  toErrorResponse: RouteHandlerOptions['toErrorResponse'],
+  toErrorResponse: ToErrorResponse<unknown>,
 ): RequestHandler => {
   const querySerializer = options.querySerializer ?? defaultQuerySerializer;
 
@@ -312,21 +313,23 @@ const schemaHandler = (
 
 export const createRequestHandler = <
   const TRoute extends AnyRoute,
+  TErrorBody,
   const TCodecs extends readonly AnyCodec[] = readonly [],
 >(
   route: TRoute,
   run: (args: HandlerArgs<TRoute, TCodecs>) => Promise<HandlerResult<TRoute>>,
-  options: RouteHandlerOptions<TCodecs> = {},
-): [RouteCodecsIncompatible<TRoute, TCodecs>] extends [never]
+  options: RequestHandlerOptions<TCodecs, TErrorBody>,
+): [RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>] extends [never]
   ? RequestHandler
-  : RouteCodecsIncompatible<TRoute, TCodecs> => {
+  : RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody> => {
   const anyRun = run as unknown as AnyRun;
+  const toErrorResponse = options.toErrorResponse as ToErrorResponse<unknown>;
 
   const handler = route.passthrough
-    ? passthroughHandler(anyRun, options.toErrorResponse)
-    : schemaHandler(route, anyRun, options, options.toErrorResponse);
+    ? passthroughHandler(anyRun, toErrorResponse)
+    : schemaHandler(route, anyRun, options, toErrorResponse);
 
-  return handler as [RouteCodecsIncompatible<TRoute, TCodecs>] extends [never]
+  return handler as [RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>] extends [never]
     ? RequestHandler
-    : RouteCodecsIncompatible<TRoute, TCodecs>;
+    : RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>;
 };

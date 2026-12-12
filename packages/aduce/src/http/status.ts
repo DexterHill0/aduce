@@ -37,6 +37,43 @@ export const HttpStatus = {
 
 export type HttpStatuses = (typeof HttpStatus)[keyof typeof HttpStatus];
 
+export const StatusText = {
+  [HttpStatus.Ok]: 'OK',
+  [HttpStatus.Created]: 'Created',
+  [HttpStatus.Accepted]: 'Accepted',
+  [HttpStatus.NoContent]: 'No Content',
+  [HttpStatus.ResetContent]: 'Reset Content',
+  [HttpStatus.PartialContent]: 'Partial Content',
+  [HttpStatus.MovedPermanently]: 'Moved Permanently',
+  [HttpStatus.Found]: 'Found',
+  [HttpStatus.SeeOther]: 'See Other',
+  [HttpStatus.NotModified]: 'Not Modified',
+  [HttpStatus.TemporaryRedirect]: 'Temporary Redirect',
+  [HttpStatus.PermanentRedirect]: 'Permanent Redirect',
+  [HttpStatus.BadRequest]: 'Bad Request',
+  [HttpStatus.Unauthorized]: 'Unauthorized',
+  [HttpStatus.PaymentRequired]: 'Payment Required',
+  [HttpStatus.Forbidden]: 'Forbidden',
+  [HttpStatus.NotFound]: 'Not Found',
+  [HttpStatus.MethodNotAllowed]: 'Method Not Allowed',
+  [HttpStatus.NotAcceptable]: 'Not Acceptable',
+  [HttpStatus.RequestTimeout]: 'Request Timeout',
+  [HttpStatus.Conflict]: 'Conflict',
+  [HttpStatus.Gone]: 'Gone',
+  [HttpStatus.PreconditionFailed]: 'Precondition Failed',
+  [HttpStatus.ContentTooLarge]: 'Content Too Large',
+  [HttpStatus.UriTooLong]: 'URI Too Long',
+  [HttpStatus.UnsupportedMediaType]: 'Unsupported Media Type',
+  [HttpStatus.RangeNotSatisfiable]: 'Range Not Satisfiable',
+  [HttpStatus.UnprocessableContent]: 'Unprocessable Content',
+  [HttpStatus.TooManyRequests]: 'Too Many Requests',
+  [HttpStatus.InternalServerError]: 'Internal Server Error',
+  [HttpStatus.NotImplemented]: 'Not Implemented',
+  [HttpStatus.BadGateway]: 'Bad Gateway',
+  [HttpStatus.ServiceUnavailable]: 'Service Unavailable',
+  [HttpStatus.GatewayTimeout]: 'Gateway Timeout',
+} as const satisfies Record<HttpStatuses, string>;
+
 export const BODYLESS_STATUS = {
   NoContent: HttpStatus.NoContent,
   ResetContent: HttpStatus.ResetContent,

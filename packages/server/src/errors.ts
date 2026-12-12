@@ -1,7 +1,8 @@
 /* eslint-disable no-restricted-syntax */
 
 import type { HttpStatuses, StandardSchemaV1 } from '@aduce/aduce';
-import { HttpStatus } from '@aduce/aduce';
+import { AduceError, HttpStatus, STATUS_TEXT } from '@aduce/aduce';
+import type { NoProperties } from '@/utils/types';
 
 export const RouteErrorKind = {
   Route: 'route',
@@ -13,13 +14,22 @@ export const RouteErrorKind = {
 
 export type RouteErrorKinds = (typeof RouteErrorKind)[keyof typeof RouteErrorKind];
 
+/**
+ * Every `kind` a `{@link RouteErrorInfo}` can carry.
+ */
+export const RouteErrorInfoKind = {
+  ...RouteErrorKind,
+  Unhandled: 'unhandled',
+} as const;
+
+export type RouteErrorInfoKinds = (typeof RouteErrorInfoKind)[keyof typeof RouteErrorInfoKind];
+
 export type RouteValidationField = 'query' | 'body' | 'params' | 'response';
 
 /**
- * A failure a handler answers with, carrying the status the response takes.
+ * An arror a handler can throw, carrying the status the response will take.
  *
- * Throw this directly for anything a route rejects, or use one of the statics for a failure the
- * framework also raises, so a handler and aduce report the same thing the same way.
+ * Throw this directly for anything a route rejects, or use one of the statics.
  *
  * ```ts
  * throw RouteError.validation('params', `Unknown download format "${params.format}".`);
@@ -29,7 +39,7 @@ export type RouteValidationField = 'query' | 'body' | 'params' | 'response';
 export class RouteError<TKind extends string = typeof RouteErrorKind.Route> extends Error {
   readonly kind: TKind;
   readonly status: HttpStatuses;
-  /** Explains the failure, and becomes the `details` of the error response. */
+  /** Explains the failure, and reaches `toErrorResponse` as the `details` of a `route` failure. */
   readonly details: unknown;
 
   constructor(
@@ -46,10 +56,6 @@ export class RouteError<TKind extends string = typeof RouteErrorKind.Route> exte
     this.details = details;
   }
 
-  /**
-   * Something about the request the route will not accept. Takes a message for a check a handler
-   * made itself, or the issues a schema produced.
-   */
   static validation(
     field: RouteValidationField,
     issues: readonly StandardSchemaV1.Issue[] | string,
@@ -57,17 +63,14 @@ export class RouteError<TKind extends string = typeof RouteErrorKind.Route> exte
     return new RouteValidationError(field, issues);
   }
 
-  /** A body whose bytes are not the mime type they claim to be. */
   static malformedBody(mimeType: string, cause: unknown): MalformedBodyError {
     return new MalformedBodyError(mimeType, cause);
   }
 
-  /** A request body in a mime type no codec reads. */
   static unsupportedMediaType(mimeType: string): UnsupportedMediaTypeError {
     return new UnsupportedMediaTypeError(mimeType);
   }
 
-  /** An `Accept` naming nothing the route can answer with. */
   static notAcceptable(accept: string): NotAcceptableError {
     return new NotAcceptableError(accept);
   }
@@ -86,7 +89,6 @@ export class RouteValidationError extends RouteError<typeof RouteErrorKind.Valid
 
     this.name = 'RouteValidationError';
     this.field = field;
-    // A handler's own message becomes a single issue, so consumers read one shape.
     this.issues = typeof issues === 'string' ? [{ message: issues }] : issues;
   }
 }
@@ -138,3 +140,123 @@ export class NotAcceptableError extends RouteError<typeof RouteErrorKind.NotAcce
     this.accept = accept;
   }
 }
+
+type ErrorInfoOf<TKind extends RouteErrorInfoKinds, TExtra> = {
+  readonly kind: TKind;
+  /**
+   * The status Aduce would usually respond with. The `status` returned from the mapper is what is actually sent.
+   */
+  readonly status: HttpStatuses;
+  /**
+   * The error message. This is safe to send as this is simply the status text.
+   */
+  readonly message: string;
+} & TExtra;
+
+/**
+ * The failure handed to `toErrorResponse`.
+ *
+ * Every field is safe to send. What actually went wrong, such as a stack or a driver message, is
+ * left out, as that belongs to logging rather than to the response the client reads.
+ */
+export type RouteErrorInfo =
+  | ErrorInfoOf<
+      typeof RouteErrorInfoKind.Route,
+      {
+        /**
+         * Contains whatever a custom thrown error passed in a route handler. Whether this is safe
+         * to send or not entirely depends on what data was passed into the constructor.
+         */
+        readonly details: unknown;
+      }
+    >
+  | ErrorInfoOf<
+      typeof RouteErrorInfoKind.Validation,
+      {
+        readonly field: RouteValidationField;
+        /**
+         * Safe to send, as it describes issues with the request the client just made.
+         */
+        readonly issues: readonly StandardSchemaV1.Issue[];
+      }
+    >
+  | ErrorInfoOf<typeof RouteErrorInfoKind.MalformedBody, { readonly mimeType: string }>
+  | ErrorInfoOf<typeof RouteErrorInfoKind.UnsupportedMediaType, { readonly mimeType: string }>
+  | ErrorInfoOf<typeof RouteErrorInfoKind.NotAcceptable, { readonly accept: string }>
+  | ErrorInfoOf<typeof RouteErrorInfoKind.Unhandled, NoProperties>;
+
+const MAX_STATUS = 599;
+
+/**
+ * A failed call keeps the status it failed with, so an upstream `401` is not reported as a `500`.
+ */
+const statusOf = (error: unknown): HttpStatuses => {
+  if (error instanceof RouteError) {
+    return error.status;
+  }
+
+  if (
+    error instanceof AduceError &&
+    error.status >= HttpStatus.BadRequest &&
+    error.status <= MAX_STATUS
+  ) {
+    return error.status as HttpStatuses;
+  }
+
+  return HttpStatus.InternalServerError;
+};
+
+/**
+ * Classifies a thrown value for `toErrorResponse`.
+ */
+export const toRouteErrorInfo = (error: unknown): RouteErrorInfo => {
+  const status = statusOf(error);
+  const message = STATUS_TEXT[status];
+
+  if (error instanceof RouteValidationError) {
+    const { field, issues } = error;
+
+    return { kind: RouteErrorInfoKind.Validation, status, message, field, issues };
+  }
+
+  if (error instanceof MalformedBodyError) {
+    return {
+      kind: RouteErrorInfoKind.MalformedBody,
+      status,
+      message,
+      mimeType: error.mimeType,
+    };
+  }
+
+  if (error instanceof UnsupportedMediaTypeError) {
+    return {
+      kind: RouteErrorInfoKind.UnsupportedMediaType,
+      status,
+      message,
+      mimeType: error.mimeType,
+    };
+  }
+
+  if (error instanceof NotAcceptableError) {
+    return {
+      kind: RouteErrorInfoKind.NotAcceptable,
+      status,
+      message,
+      accept: error.accept,
+    };
+  }
+
+  if (error instanceof RouteError && error.kind === RouteErrorKind.Route) {
+    return {
+      kind: RouteErrorInfoKind.Route,
+      status,
+      // The handler wrote this one to be read, so it stands in for the reason phrase.
+      message: error.message,
+      details: error.details,
+    };
+  }
+
+  // A subclass will have a different `kind` literal, so it will skip the above
+  // branch and return here.
+  return { kind: RouteErrorInfoKind.Unhandled, status, message };
+};

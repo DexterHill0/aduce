@@ -6,8 +6,9 @@ import type {
   HandlerArgs,
   HandlerResult,
   RequestHandler,
-  RouteCodecsIncompatible,
+  RouteHandlerIncompatible,
   RouteHandlerOptions,
+  RouteHandlersConfig,
 } from './handler';
 import { createRequestHandler } from './handler';
 
@@ -76,20 +77,36 @@ export const toNextRoute =
     return handler(request, flattenParams(await context.params));
   };
 
-export const routeHandler = <
-  const TRoute extends AnyRoute,
-  const TCodecs extends readonly AnyCodec[] = readonly [],
->(
-  route: TRoute,
-  run: (args: HandlerArgs<TRoute, TCodecs>) => Promise<HandlerResult<TRoute>>,
-  options: RouteHandlerOptions<TCodecs> = {},
-): [RouteCodecsIncompatible<TRoute, TCodecs>] extends [never]
-  ? Readonly<Record<TRoute['method'], NextRouteFunction>>
-  : RouteCodecsIncompatible<TRoute, TCodecs> =>
-  ({
-    [route.method]: toNextRoute(
-      createRequestHandler(route, run, options) as unknown as RequestHandler,
-    ),
-  }) as [RouteCodecsIncompatible<TRoute, TCodecs>] extends [never]
+export type RouteHandlers<TErrorBody> = {
+  readonly routeHandler: <
+    const TRoute extends AnyRoute,
+    const TCodecs extends readonly AnyCodec[] = readonly [],
+  >(
+    route: TRoute,
+    run: (args: HandlerArgs<TRoute, TCodecs>) => Promise<HandlerResult<TRoute>>,
+    options?: RouteHandlerOptions<TCodecs>,
+  ) => [RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>] extends [never]
     ? Readonly<Record<TRoute['method'], NextRouteFunction>>
-    : RouteCodecsIncompatible<TRoute, TCodecs>;
+    : RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>;
+};
+
+/**
+ * Binds the options every route of an app shares, and returns `routeHandler` for its routes.
+ *
+ * `toErrorResponse` is currently the only field set here. It is shared between all routes as
+ * they should all answer with one consistent shape.
+ *
+ * ```ts
+ * export const { routeHandler } = createRouteHandlers({ toErrorResponse });
+ * ```
+ */
+export const createRouteHandlers = <TErrorBody>(
+  config: RouteHandlersConfig<TErrorBody>,
+): RouteHandlers<TErrorBody> => ({
+  routeHandler: (route, run, options) =>
+    ({
+      [route.method]: toNextRoute(
+        createRequestHandler(route, run, { ...config, ...options }) as unknown as RequestHandler,
+      ),
+    }) as never,
+});

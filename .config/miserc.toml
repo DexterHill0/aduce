@@ -1,0 +1,3 @@
+# defaults to interactive in a terminal environment
+# CI must set MISE_ENV=ci so interactive behaviour is not included
+env = ["interactive"]

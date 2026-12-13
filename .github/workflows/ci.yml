@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions: {}
+
+# A pull request and the push to its branch share a head commit, so keying on that
+# SHA lets the second event cancel the first instead of checking the same tree twice.
+concurrency:
+  group: ci-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # `.config/miserc.toml` otherwise defaults to the interactive environment.
+      MISE_ENV: ci
+    steps:
+      - uses: actions/checkout@v4
+
+      # Installs the node and pnpm versions pinned in `mise.toml`.
+      - uses: jdx/mise-action@v5
+
+      - id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: ${{ runner.os }}-pnpm-
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: mise run typecheck
+
+      - run: mise run lint:ci
+
+      - run: mise run test
+
+      - run: mise run build

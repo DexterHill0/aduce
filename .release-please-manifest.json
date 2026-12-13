@@ -1,0 +1,8 @@
+{
+  "packages/aduce": "0.1.0",
+  "packages/codecs": "0.1.0",
+  "packages/logger-pino": "0.1.0",
+  "packages/plugins": "0.1.0",
+  "packages/react-query": "0.1.0",
+  "packages/server": "0.1.0"
+}

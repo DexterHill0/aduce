@@ -1,6 +1,18 @@
 {
   "name": "@aduce/plugins",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DexterHill0/aduce.git",
+    "directory": "packages/plugins"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
     "./timeout": {

@@ -1,0 +1,3 @@
+[tasks."lint:ci"]
+description = "Lint and check formatting, reporting to CI"
+run = "pnpm exec biome ci"

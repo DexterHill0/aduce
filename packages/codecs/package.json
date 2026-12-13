@@ -1,6 +1,18 @@
 {
   "name": "@aduce/codecs",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DexterHill0/aduce.git",
+    "directory": "packages/codecs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
     "./binary": {

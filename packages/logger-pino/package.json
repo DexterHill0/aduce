@@ -1,6 +1,18 @@
 {
   "name": "@aduce/logger-pino",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DexterHill0/aduce.git",
+    "directory": "packages/logger-pino"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

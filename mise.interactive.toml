@@ -1,0 +1,32 @@
+[hooks]
+enter = { task = "configure" }
+
+[env]
+CLICOLOR_FORCE = "1"
+FORCE_COLOR = "1"
+
+[tasks.configure]
+hide = true
+run = """
+git config commit.template .gitmessage
+git config core.hooksPath .githooks
+"""
+
+[tasks.lint]
+raw = true
+description = "Lint and check formatting across the repo"
+run = "pnpm exec biome check"
+
+[tasks."lint:fix"]
+raw = true
+description = "Apply lint and formatting fixes across the repo"
+run = "pnpm exec biome check --write"
+
+[tasks."test:watch"]
+raw = true
+description = "Run the tests in watch mode"
+run = "pnpm exec vitest"
+
+[tasks.check]
+description = "Everything that has to pass before a commit"
+depends = ["typecheck", "lint", "test", "build"]

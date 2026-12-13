@@ -1,25 +1,12 @@
 monorepo_root = true
 
-[monorepo]
-config_roots = ["packages/*"]
-
+# Shared between local and CI, so defined here.
 [tools]
 node = ["26.5.0"]
 pnpm = ["11.10.0"]
 
-[hooks]
-enter = { task = "configure" }
-
-[env]
-CLICOLOR_FORCE = "1"
-FORCE_COLOR = "1"
-
-[tasks.configure]
-hide = true
-run = """
-git config commit.template .gitmessage
-git config core.hooksPath .githooks
-"""
+[monorepo]
+config_roots = ["packages/*"]
 
 [tasks.build]
 description = "Build every package"
@@ -29,26 +16,19 @@ depends = ["//packages/*:build"]
 description = "Typecheck every package"
 depends = ["//packages/*:typecheck"]
 
-[tasks.lint]
-raw = true
-description = "Lint and check formatting across the repo"
-run = "pnpm exec biome check"
-
-[tasks."lint:fix"]
-raw = true
-description = "Apply lint and formatting fixes across the repo"
-run = "pnpm exec biome check --write"
-
 [tasks.test]
 raw = true
 description = "Run every package's unit and type tests"
 run = "pnpm exec vitest run"
 
-[tasks."test:watch"]
-raw = true
-description = "Run the tests in watch mode"
-run = "pnpm exec vitest"
+# shared in all the packages
 
-[tasks.check]
-description = "Everything that has to pass before a commit"
-depends = ["typecheck", "lint", "test", "build"]
+[task_templates."package:build"]
+description = "Bundle the package and emit its declarations"
+run = "pnpm exec tsdown"
+sources = ["src/**/*.ts", "tsdown.config.ts", "tsconfig.json", "package.json"]
+outputs = ["dist/**"]
+
+[task_templates."package:typecheck"]
+description = "Typecheck the package without emitting"
+run = "pnpm exec tsc --noEmit -p tsconfig.json"

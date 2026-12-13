@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "@",
+  "separate-pull-requests": false,
+  "group-pull-request-title-pattern": "chore(project): release ${branch}",
+  "bump-minor-pre-major": true,
+  "plugins": [
+    {
+      "type": "node-workspace",
+      "updatePeerDependencies": true
+    }
+  ],
+  "packages": {
+    "packages/aduce": {
+      "package-name": "@aduce/aduce",
+      "release-type": "node"
+    },
+    "packages/codecs": {
+      "package-name": "@aduce/codecs",
+      "release-type": "node"
+    },
+    "packages/logger-pino": {
+      "package-name": "@aduce/logger-pino",
+      "release-type": "node"
+    },
+    "packages/plugins": {
+      "package-name": "@aduce/plugins",
+      "release-type": "node"
+    },
+    "packages/react-query": {
+      "package-name": "@aduce/react-query",
+      "release-type": "node"
+    },
+    "packages/server": {
+      "package-name": "@aduce/server",
+      "release-type": "node"
+    }
+  }
+}

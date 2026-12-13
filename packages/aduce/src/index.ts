@@ -54,6 +54,7 @@ export type {
 export {
   AduceError,
   AduceErrorKind,
+  PluginError,
 } from './fetch/errors';
 export type {
   RequestEnvelope,

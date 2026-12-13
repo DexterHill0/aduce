@@ -8,6 +8,7 @@ import {
   HttpHeader,
   HttpMethod,
   HttpStatus,
+  PluginError,
 } from '../index';
 
 const baseUrl = 'https://api.test';
@@ -67,9 +68,8 @@ test('tells onError about a failure', async () => {
   );
 });
 
-test('reports a hook that throws as a plugin failure', async () => {
-  const failure = new Error('Broken hook.');
-  const plugin = definePlugin({
+const throwingHook = (failure: unknown) =>
+  definePlugin({
     id: 'test',
     name: 'Test',
     hooks: {
@@ -79,12 +79,24 @@ test('reports a hook that throws as a plugin failure', async () => {
     },
   });
 
-  await expect(
-    fetch('/items', {
-      baseUrl,
-      method: HttpMethod.Get,
-      plugins: [plugin],
-      customFetchImpl: serve(Response.json(null)),
-    }),
-  ).rejects.toMatchObject({ kind: AduceErrorKind.Plugin, cause: failure });
+const callWith = (plugin: ReturnType<typeof definePlugin>) =>
+  fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    plugins: [plugin],
+    customFetchImpl: serve(Response.json(null)),
+  });
+
+test.for([
+  { what: 'an ordinary error', failure: new Error('Broken hook.'), kind: AduceErrorKind.Unknown },
+  {
+    what: 'an abort',
+    failure: new DOMException('Aborted', 'AbortError'),
+    kind: AduceErrorKind.Aborted,
+  },
+])('reports a hook that throws $what as a PluginError of kind $kind', async ({ failure, kind }) => {
+  const error = await callWith(throwingHook(failure)).catch((caught: unknown) => caught);
+
+  expect(error).toBeInstanceOf(PluginError);
+  expect(error).toMatchObject({ kind, cause: failure });
 });

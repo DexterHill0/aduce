@@ -1,12 +1,15 @@
 import type { RequestContext } from '../plugins/context';
 import type { StandardSchemaV1 } from '../standard-schema';
 
+/**
+ * What went wrong, independent of where it was caught. Where it was caught is the error's class.
+ */
 export const AduceErrorKind = {
   Http: 'http',
   Validation: 'validation',
   Network: 'network',
-  Plugin: 'plugin',
   Aborted: 'aborted',
+  Unknown: 'unknown',
 } as const;
 
 export type AduceErrorKinds = (typeof AduceErrorKind)[keyof typeof AduceErrorKind];
@@ -46,27 +49,53 @@ export class AduceError<TDetails = unknown> extends Error {
 }
 
 /**
- * Wraps an unknown caught value into an AduceError, unless it already is one.
+ * A hook, codec or other extension threw while Aduce was calling it. The kind still describes the
+ * failure itself.
  */
-export const toAduceError = (
+export class PluginError<TDetails = unknown> extends AduceError<TDetails> {
+  constructor(message: string, options: AduceErrorOptions<TDetails>) {
+    super(message, options);
+
+    this.name = 'PluginError';
+  }
+}
+
+type ErrorExtra = { request?: RequestContext; response?: Response };
+
+const kindOf = (cause: unknown, siteKind: AduceErrorKinds): AduceErrorKinds =>
+  cause instanceof DOMException &&
+  // `AbortSignal.timeout` aborts with `TimeoutError` rather than `AbortError`.
+  (cause.name === 'AbortError' || cause.name === 'TimeoutError')
+    ? // An abort is the same abort no matter where it occurs. If `siteKind` was chosen
+      // the abort would be lost
+      AduceErrorKind.Aborted
+    : siteKind;
+
+const wrap = (
+  ErrorClass: typeof AduceError,
+  siteKind: AduceErrorKinds,
   cause: unknown,
-  kind: AduceErrorKinds,
   fallbackMessage: string,
-  extra?: { request?: RequestContext; response?: Response },
+  extra?: ErrorExtra,
 ): AduceError => {
+  // Already classified, so rewrapping it would bury the kind and class it was given.
   if (cause instanceof AduceError) {
     return cause;
   }
 
-  const message = cause instanceof Error ? cause.message : fallbackMessage;
-
-  return new AduceError(message, {
-    kind,
+  return new ErrorClass(cause instanceof Error ? cause.message : fallbackMessage, {
+    kind: kindOf(cause, siteKind),
     cause,
     ...(extra?.request ? { request: extra.request } : {}),
     ...(extra?.response ? { response: extra.response } : {}),
   });
 };
+
+export const toNetworkError = (cause: unknown, fallbackMessage: string, extra?: ErrorExtra) =>
+  wrap(AduceError, AduceErrorKind.Network, cause, fallbackMessage, extra);
+
+export const toPluginError = (cause: unknown, fallbackMessage: string, extra?: ErrorExtra) =>
+  wrap(PluginError, AduceErrorKind.Unknown, cause, fallbackMessage, extra);
 
 type HttpErrorCause = {
   kind: 'http';
@@ -93,39 +122,16 @@ type ErrorCause = HttpErrorCause | ResponseValidationErrorCause | NetworkErrorCa
 
 const normalizeHttpError = async (cause: HttpErrorCause): Promise<AduceError> => {
   const { request, response, decodedBody, errorSchema } = cause;
-  const fallbackMessage = response.statusText || `Request failed with status ${response.status}`;
+  const validated = await errorSchema?.['~standard'].validate(decodedBody);
 
-  if (!errorSchema) {
-    return new AduceError(fallbackMessage, {
-      status: response.status,
-      statusText: response.statusText,
-      kind: AduceErrorKind.Http,
-      details: decodedBody,
-      response,
-      request,
-    });
-  }
-
-  const result = await errorSchema['~standard'].validate(decodedBody);
-
-  if (result.issues) {
-    return new AduceError(fallbackMessage, {
-      status: response.status,
-      statusText: response.statusText,
-      kind: AduceErrorKind.Validation,
-      issues: result.issues,
-      response,
-      request,
-    });
-  }
-
-  return new AduceError(fallbackMessage, {
+  return new AduceError(response.statusText || `Request failed with status ${response.status}`, {
     status: response.status,
     statusText: response.statusText,
-    kind: AduceErrorKind.Http,
-    details: result.value,
     response,
     request,
+    ...(validated?.issues
+      ? { kind: AduceErrorKind.Validation, issues: validated.issues }
+      : { kind: AduceErrorKind.Http, details: validated ? validated.value : decodedBody }),
   });
 };
 
@@ -140,19 +146,8 @@ const normalizeResponseValidationError = (cause: ResponseValidationErrorCause): 
   });
 };
 
-export const isAbortError = (cause: unknown): boolean =>
-  cause instanceof DOMException &&
-  (cause.name === 'AbortError' ||
-    // `AbortSignal.timeout` aborts with `TimeoutError` rather than  `AbortError`.
-    cause.name === 'TimeoutError');
-
 const normalizeNetworkError = (cause: NetworkErrorCause): AduceError =>
-  toAduceError(
-    cause.cause,
-    isAbortError(cause.cause) ? AduceErrorKind.Aborted : AduceErrorKind.Network,
-    'Network request failed.',
-    { request: cause.request },
-  );
+  toNetworkError(cause.cause, 'Network request failed.', { request: cause.request });
 
 export const normalizeError = (cause: ErrorCause): Promise<AduceError> | AduceError => {
   switch (cause.kind) {

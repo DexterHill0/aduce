@@ -5,6 +5,8 @@ import {
   AduceError,
   AduceErrorKind,
   ContentType,
+  defineCodec,
+  definePlugin,
   type FetchEsque,
   fetch,
   HttpHeader,
@@ -148,6 +150,52 @@ test.for([
   });
 
   await expect(call).rejects.toMatchObject({ kind, cause });
+});
+
+const abortCause = new DOMException('Aborted', 'AbortError');
+
+const abortingPlugin = definePlugin({
+  id: 'test:aborting',
+  name: 'Aborting hook',
+  version: '0.1.0',
+  hooks: {
+    onRequest: () => {
+      throw abortCause;
+    },
+  },
+});
+
+const abortingCodec = defineCodec({
+  id: 'test:aborting-codec',
+  name: 'Aborting codec',
+  mimeTypes: [ContentType.Json],
+  serialize: (): string => {
+    throw abortCause;
+  },
+  deserialize: (source) => source.json(),
+});
+
+test.for([
+  {
+    where: 'an onRequest hook',
+    options: { plugins: [abortingPlugin] },
+  },
+  {
+    where: 'the request codec',
+    options: { method: HttpMethod.Post, body: { a: 1 }, codecs: [abortingCodec] },
+  },
+])('classifies an abort thrown by $where as aborted', async ({ options }) => {
+  const call = fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    customFetchImpl: serve(Response.json({})),
+    ...options,
+  });
+
+  await expect(call).rejects.toMatchObject({
+    kind: AduceErrorKind.Aborted,
+    cause: abortCause,
+  });
 });
 
 test('classifies an abort that lands while the body is read as aborted', async () => {

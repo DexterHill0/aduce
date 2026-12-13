@@ -1,4 +1,4 @@
-import { AduceErrorKind, toAduceError } from '../fetch/errors';
+import { toPluginError } from '../fetch/errors';
 import type { RequestOptions } from '../fetch/options';
 import type { Mutable } from '../utils/types';
 import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from './types';
@@ -39,11 +39,7 @@ export const initializePlugins = async (options: RequestOptions): Promise<Initia
 
         currentOptions = result ?? currentOptions;
       } catch (cause) {
-        throw toAduceError(
-          cause,
-          AduceErrorKind.Plugin,
-          `Plugin "${plugin.id}" threw during init.`,
-        );
+        throw toPluginError(cause, `Plugin "${plugin.id}" threw during init.`);
       }
     }
 

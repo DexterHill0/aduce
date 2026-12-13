@@ -5,6 +5,7 @@ import {
   fetch,
   HttpHeader,
   HttpMethod,
+  PluginError,
 } from '@aduce/aduce';
 import { expect, test } from 'vitest';
 
@@ -74,6 +75,9 @@ test('aborts a slow body when the deadline covers the whole call', async () => {
 test('reports a body aborted by the whole-call deadline as a timeout', async () => {
   const error = await call(slowBody(60), TimeoutCover.WholeCall).catch((caught: unknown) => caught);
 
+  // Caught inside the codec, so the class says where and the kind still says what.
+  expect(error).toBeInstanceOf(PluginError);
+  expect(error).toMatchObject({ kind: AduceErrorKind.Aborted });
   expect(isTimeoutError(error)).toBe(true);
 });
 

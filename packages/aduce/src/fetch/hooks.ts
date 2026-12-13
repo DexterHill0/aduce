@@ -1,7 +1,7 @@
 import type { ErrorContext, RequestContext } from '../plugins/context';
 import type { MergedHook } from '../plugins/registry';
 import type { OnErrorHook, OnRequestHook, OnResponseHook, OnSuccessHook } from '../plugins/types';
-import { AduceErrorKind, toAduceError } from './errors';
+import { toPluginError } from './errors';
 
 export const runRequestHooks = async (
   hooks: MergedHook<OnRequestHook>,
@@ -18,7 +18,7 @@ export const runRequestHooks = async (
           nextContext = result;
         }
       } catch (cause) {
-        throw toAduceError(cause, AduceErrorKind.Plugin, 'An onRequest hook threw an error.', {
+        throw toPluginError(cause, 'An onRequest hook threw an error.', {
           request: nextContext,
         });
       }
@@ -46,7 +46,7 @@ export const runResponseHooks = async (
           nextResponse = result.response;
         }
       } catch (cause) {
-        throw toAduceError(cause, AduceErrorKind.Plugin, 'An onResponse hook threw an error.', {
+        throw toPluginError(cause, 'An onResponse hook threw an error.', {
           request,
           response: nextResponse,
         });
@@ -68,7 +68,7 @@ export const runSuccessHooks = async (
       try {
         await onSuccess({ data, response, request });
       } catch (cause) {
-        throw toAduceError(cause, AduceErrorKind.Plugin, 'An onSuccess hook threw an error.', {
+        throw toPluginError(cause, 'An onSuccess hook threw an error.', {
           request,
           response,
         });
@@ -86,7 +86,7 @@ export const runErrorHooks = async (
       try {
         await onError(context);
       } catch (cause) {
-        throw toAduceError(cause, AduceErrorKind.Plugin, 'An onError hook threw an error.', {
+        throw toPluginError(cause, 'An onError hook threw an error.', {
           request: context.request,
           ...(context.response ? { response: context.response } : {}),
         });

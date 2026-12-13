@@ -5,7 +5,7 @@ import { isBodylessMethod } from '../http/method';
 import type { RequestContext } from '../plugins/context';
 import { type InitializedHooks, initializePlugins } from '../plugins/registry';
 import type { StandardSchemaV1 } from '../standard-schema';
-import { AduceError, AduceErrorKind, normalizeError, toAduceError } from './errors';
+import { AduceError, AduceErrorKind, normalizeError, toNetworkError } from './errors';
 import { runErrorHooks, runRequestHooks, runResponseHooks, runSuccessHooks } from './hooks';
 import { FORBIDDEN_REQUEST_HEADERS } from './negotiation';
 import type { RequestOptions } from './options';
@@ -166,7 +166,7 @@ export const executeRequest = async <TRes = unknown>(
   try {
     url = resolveRequestUrl(urlFor(path, initializedOptions));
   } catch (cause) {
-    throw toAduceError(cause, AduceErrorKind.Network, 'Invalid URL.');
+    throw toNetworkError(cause, 'Invalid URL.');
   }
 
   const initialContext: RequestContext = {

@@ -15,12 +15,12 @@ git config core.hooksPath .githooks
 [tasks.lint]
 raw = true
 description = "Lint and check formatting across the repo"
-run = "pnpm exec biome check"
+run = "biome check"
 
 [tasks."lint:fix"]
 raw = true
 description = "Apply lint and formatting fixes across the repo"
-run = "pnpm exec biome check --write"
+run = "biome check --write"
 
 [tasks."test:watch"]
 raw = true

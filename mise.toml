@@ -4,6 +4,7 @@ monorepo_root = true
 [tools]
 node = ["26.5.0"]
 pnpm = ["11.10.0"]
+biome = ["2.6.10"]
 
 [monorepo]
 config_roots = ["packages/*"]

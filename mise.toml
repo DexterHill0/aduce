@@ -18,6 +18,7 @@ FORCE_COLOR = "1"
 hide = true
 run = """
 git config commit.template .gitmessage
+git config core.hooksPath .githooks
 """
 
 [tasks.build]
@@ -38,6 +39,16 @@ raw = true
 description = "Apply lint and formatting fixes across the repo"
 run = "pnpm exec biome check --write"
 
+[tasks.test]
+raw = true
+description = "Run every package's unit and type tests"
+run = "pnpm exec vitest run"
+
+[tasks."test:watch"]
+raw = true
+description = "Run the tests in watch mode"
+run = "pnpm exec vitest"
+
 [tasks.check]
 description = "Everything that has to pass before a commit"
-depends = ["typecheck", "lint", "build"]
+depends = ["typecheck", "lint", "test", "build"]

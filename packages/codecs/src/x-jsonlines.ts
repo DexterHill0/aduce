@@ -1,6 +1,3 @@
-/* eslint-disable no-restricted-syntax */
-/* generators cant be arrow functions */
-
 import type { JsonValue } from '@aduce/aduce';
 import { AduceError, AduceErrorKind, defineCodec } from '@aduce/aduce';
 
@@ -78,8 +75,6 @@ async function* readLines(stream: ReadableStream<string>): AsyncGenerator<JsonVa
   yield* parseLine(buffer);
 }
 
-/* eslint-enable no-restricted-syntax */
-
 const toTextStream = (source: Request | Response): ReadableStream<string> =>
   source.body ? source.body.pipeThrough(new TextDecoderStream()) : emptyTextStream();
 
@@ -95,7 +90,6 @@ export const xJsonLinesCodec = defineCodec({
   description: 'Codec for handling `application/x-jsonlines` content',
   mimeTypes: [JSON_LINES_MIME_TYPE],
 
-  /* eslint-disable-next-line sonarjs/function-return-type */
   serialize: (body: Iterable<JsonValue> | AsyncIterable<JsonValue> | JsonValue) => {
     if (isAsyncIterable(body)) {
       return streamLines(body);

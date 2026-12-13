@@ -1,7 +1,5 @@
 import type { AnyCodec, AnyRoute } from '@aduce/aduce';
-import { HttpStatus } from '@aduce/aduce';
 
-import { RouteError } from './errors';
 import type {
   HandlerArgs,
   HandlerResult,
@@ -17,41 +15,6 @@ export type NextRouteParams = Record<string, string | readonly string[] | undefi
 export type NextRouteContext = { readonly params: Promise<NextRouteParams> };
 
 export type NextRouteFunction = (request: Request, context: NextRouteContext) => Promise<Response>;
-
-export const NextRouteErrorKind = {
-  NotFound: 'not-found',
-  MethodNotAllowed: 'method-not-allowed',
-} as const;
-
-export type NextRouteErrorKinds = (typeof NextRouteErrorKind)[keyof typeof NextRouteErrorKind];
-
-export class RouteNotFoundError extends RouteError<typeof NextRouteErrorKind.NotFound> {
-  readonly pathname: string;
-
-  constructor(pathname: string) {
-    super(`No route matches "${pathname}".`, HttpStatus.NotFound, NextRouteErrorKind.NotFound);
-
-    this.name = 'RouteNotFoundError';
-    this.pathname = pathname;
-  }
-}
-
-export class MethodNotAllowedError extends RouteError<typeof NextRouteErrorKind.MethodNotAllowed> {
-  readonly pathname: string;
-  readonly allowed: readonly string[];
-
-  constructor(pathname: string, allowed: readonly string[]) {
-    super(
-      `"${pathname}" does not accept that method. Allowed: ${allowed.join(', ')}.`,
-      HttpStatus.MethodNotAllowed,
-      NextRouteErrorKind.MethodNotAllowed,
-    );
-
-    this.name = 'MethodNotAllowedError';
-    this.pathname = pathname;
-    this.allowed = allowed;
-  }
-}
 
 const flattenParams = (params: NextRouteParams): Record<string, string> => {
   const flattened: Record<string, string> = {};

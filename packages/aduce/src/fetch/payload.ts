@@ -7,7 +7,8 @@ import { HttpMethod, type HttpMethods } from '../http/method';
 import { isBodylessStatus } from '../http/status';
 import type { RequestContext } from '../plugins/context';
 import type { StandardSchemaV1 } from '../standard-schema';
-import { AduceError, AduceErrorKind, toAduceError } from './errors';
+import type { AduceErrorKinds } from './errors';
+import { AduceError, AduceErrorKind, isAbortError, toAduceError } from './errors';
 
 const serializeWith = async (
   codec: AnyCodec,
@@ -107,6 +108,12 @@ const resolveResponseCodec = (
   return { codec: findCodecForMime(codecs, mimeType), mimeType };
 };
 
+/**
+ * Forward through an abort error so that it's clear it's an abort.
+ */
+const kindOfDecodeFailure = (cause: unknown): AduceErrorKinds =>
+  isAbortError(cause) ? AduceErrorKind.Aborted : AduceErrorKind.Plugin;
+
 export const decodeResponseBody = async (
   response: Response,
   request: RequestContext,
@@ -126,7 +133,7 @@ export const decodeResponseBody = async (
 
     return await codec.deserialize(response);
   } catch (cause) {
-    throw toAduceError(cause, AduceErrorKind.Plugin, 'Failed to decode the response body.', {
+    throw toAduceError(cause, kindOfDecodeFailure(cause), 'Failed to decode the response body.', {
       request,
       response,
     });
@@ -157,7 +164,7 @@ export const decodeErrorResponseBody = async (
   try {
     return await codec.deserialize(response);
   } catch (cause) {
-    throw toAduceError(cause, AduceErrorKind.Plugin, 'Failed to decode the response body.', {
+    throw toAduceError(cause, kindOfDecodeFailure(cause), 'Failed to decode the response body.', {
       request,
       response,
     });

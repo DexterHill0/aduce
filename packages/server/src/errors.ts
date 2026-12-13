@@ -1,5 +1,3 @@
-/* eslint-disable no-restricted-syntax */
-
 import type { HttpStatuses, StandardSchemaV1 } from '@aduce/aduce';
 import { AduceError, HttpStatus, STATUS_TEXT } from '@aduce/aduce';
 import type { NoProperties } from '@/utils/types';
@@ -131,7 +129,7 @@ export class NotAcceptableError extends RouteError<typeof RouteErrorKind.NotAcce
 
   constructor(accept: string) {
     super(
-      `This route cannot answer with any of the accepted mime types "${accept}". It either does not declare one in \`produces\`, or no codec encodes the ones it does.`,
+      `This route cannot answer with any of the accepted mime types "${accept}", as it declares none of them in \`produces\`.`,
       HttpStatus.NotAcceptable,
       RouteErrorKind.NotAcceptable,
     );

@@ -1,4 +1,3 @@
-export { parseAcceptHeader } from './accept';
 export type { HandlerResponse } from './body';
 export type {
   RouteErrorInfo,
@@ -33,7 +32,6 @@ export { createRequestHandler } from './handler';
 export type { ResponseHeaders } from './headers';
 export type {
   NextRouteContext,
-  NextRouteErrorKinds,
   NextRouteFunction,
   NextRouteParams,
   RouteHandlerResult,
@@ -41,9 +39,6 @@ export type {
 } from './next';
 export {
   createRouteHandlers,
-  MethodNotAllowedError,
-  NextRouteErrorKind,
-  RouteNotFoundError,
   toNextRoute,
 } from './next';
 export type { EmptyResponse, Representation } from './representation';

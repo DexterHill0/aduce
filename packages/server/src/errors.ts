@@ -17,6 +17,8 @@ export type RouteErrorKinds = (typeof RouteErrorKind)[keyof typeof RouteErrorKin
  */
 export const RouteErrorInfoKind = {
   ...RouteErrorKind,
+  /** A call the handler made failed, as opposed to the handler itself throwing. */
+  Upstream: 'upstream',
   Unhandled: 'unhandled',
 } as const;
 
@@ -181,6 +183,16 @@ export type RouteErrorInfo =
   | ErrorInfoOf<typeof RouteErrorInfoKind.MalformedBody, { readonly mimeType: string }>
   | ErrorInfoOf<typeof RouteErrorInfoKind.UnsupportedMediaType, { readonly mimeType: string }>
   | ErrorInfoOf<typeof RouteErrorInfoKind.NotAcceptable, { readonly accept: string }>
+  | ErrorInfoOf<
+      typeof RouteErrorInfoKind.Upstream,
+      {
+        /**
+         * The error reason the upstream sent, which is safe to send as it describes the call this
+         * route made rather than the request the client made. Empty when it sent none.
+         */
+        readonly statusText: string;
+      }
+    >
   | ErrorInfoOf<typeof RouteErrorInfoKind.Unhandled, NoProperties>;
 
 const MAX_STATUS = 599;
@@ -252,6 +264,13 @@ export const toRouteErrorInfo = (error: unknown): RouteErrorInfo => {
       message: error.message,
       details: error.details,
     };
+  }
+
+  // If another fetch call is made inside the route handler, it can throw an `AduceError`
+  // so this handles that branch and correctly forwards the status and message from the
+  // upstream failure.
+  if (error instanceof AduceError) {
+    return { kind: RouteErrorInfoKind.Upstream, status, message, statusText: error.statusText };
   }
 
   // A subclass will have a different `kind` literal, so it will skip the above

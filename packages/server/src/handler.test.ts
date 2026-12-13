@@ -182,7 +182,28 @@ test.for([
   const response = await handler(post(null), {});
 
   expect(response.status).toBe(expected);
-  await expect(response.json()).resolves.toMatchObject({ kind: RouteErrorInfoKind.Unhandled });
+  await expect(response.json()).resolves.toMatchObject({
+    kind: RouteErrorInfoKind.Upstream,
+    statusText: '',
+  });
+});
+
+test('reports a handler that threw as unhandled, not as an upstream failure', async () => {
+  const handler = createRequestHandler(
+    bodyless,
+    async () => {
+      throw new Error('a bug in the handler');
+    },
+    options,
+  );
+
+  const response = await handler(post(null), {});
+
+  expect(response.status).toBe(HttpStatus.InternalServerError);
+  await expect(response.json()).resolves.toMatchObject({
+    kind: RouteErrorInfoKind.Unhandled,
+    message: 'Internal Server Error',
+  });
 });
 
 test('lets toErrorResponse shape the status and body', async () => {

@@ -1,17 +1,14 @@
 import { expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
 
-import {
-  ContentType,
-  createClient,
-  defineCodec,
-  defineRoute,
-  HttpMethod,
-  type InferPathParamRecord,
-  type MimeMatchersMustBeLiteral,
-  type RouteBodyNotAllowedForMethod,
-  type ThrowFalseResult,
-} from '../index';
+import { defineCodec } from '../codecs/define';
+import type { MimeMatchersMustBeLiteral } from '../codecs/mime';
+import type { ThrowFalseResult } from '../fetch/execute';
+import { ContentType } from '../http/content-type';
+import { HttpMethod } from '../http/method';
+import type { InferPathParamRecord } from '../serializers/types';
+import { createClient } from './client';
+import { defineRoute, type RouteBodyNotAllowedForMethod } from './define';
 
 const client = createClient(
   { baseUrl: 'https://api.test' },

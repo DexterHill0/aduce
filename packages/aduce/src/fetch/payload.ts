@@ -63,11 +63,11 @@ export const buildRequestBody = async (
       headers.set(HttpHeader.ContentType, consumes);
     }
 
-    const declared = getMimeType(headers.get(HttpHeader.ContentType));
-    const mimeType = declared || DEFAULT_CONTENT_TYPE;
+    const existingMimeType = getMimeType(headers.get(HttpHeader.ContentType));
+    const mimeType = existingMimeType || DEFAULT_CONTENT_TYPE;
 
     // Only set when nothing else set one, so an existing one does not get replaced.
-    if (declared === '') {
+    if (existingMimeType === '') {
       headers.set(HttpHeader.ContentType, mimeType);
     }
 

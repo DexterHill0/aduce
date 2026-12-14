@@ -1,7 +1,6 @@
 import type { MimeTypesMustBeLiteral } from '../codecs/mime';
 import type {
   CodecRoles,
-  InferCodecBody,
   InferCodecResponse,
   InferSchemaBody,
   MimesIncompatibleWithSchema,
@@ -68,7 +67,8 @@ export type InferCallBody<
   TConsumes extends string,
 > = TBodySchema extends StandardSchemaV1
   ? InferSchemaBody<InferSchema<TBodySchema, 'input'>, TCodecs, TConsumes>
-  : InferCodecBody<TCodecs, TConsumes>;
+  : // With no schema the body is whatever the `consumes` codec writes.
+    InferCodecResponse<TCodecs, TConsumes, 'serialize'>;
 
 // A side that writes the response hands over the shape that goes on the response, which is the
 // schema's input. A side that reads one gets the schema's output, since that is what validating

@@ -10,7 +10,7 @@ import type { DefaultContentType } from '../http/content-type';
 import type { HttpMethods, IsBodylessMethod } from '../http/method';
 import type { Brand } from '../utils/brand';
 import type { CompileError } from '../utils/compile-error';
-import type { DistributiveOmit } from '../utils/types';
+import type { DistributiveOmit, OrError } from '../utils/types';
 
 type RouteBrand = 'aduce:route/brand';
 
@@ -127,16 +127,18 @@ type RouteBodyNotAllowed<TRoute> =
     : never;
 
 /**
+ * The branded route, or the compile error explaining why it was refused.
+ */
+type DefinedRoute<TRoute extends RouteShape> = OrError<
+  RouteBodyNotAllowed<TRoute>,
+  Brand<RouteBrand, TRoute>
+>;
+
+/**
  * Defines the shape of a singular, reusable API route.
  */
-export const defineRoute = <const TRoute extends RouteShape>(
-  route: TRoute,
-): [RouteBodyNotAllowed<TRoute>] extends [never]
-  ? Brand<RouteBrand, TRoute>
-  : RouteBodyNotAllowed<TRoute> =>
-  route as [RouteBodyNotAllowed<TRoute>] extends [never]
-    ? Brand<RouteBrand, TRoute>
-    : RouteBodyNotAllowed<TRoute>;
+export const defineRoute = <const TRoute extends RouteShape>(route: TRoute): DefinedRoute<TRoute> =>
+  route as DefinedRoute<TRoute>;
 
 /**
  * One route within a path group. The path comes from the option in `definePath`.
@@ -166,6 +168,14 @@ type RoutesForPath<
 };
 
 /**
+ * The branded routes of the group, or the compile error from whichever operation was refused.
+ */
+type DefinedPath<
+  TPath extends string,
+  TOperations extends Readonly<Record<string, PathOperation>>,
+> = OrError<OperationBodyNotAllowed<TOperations>, RoutesForPath<TPath, TOperations>>;
+
+/**
  * Groups multiple HTTP operations on a single endpoint, allowing the same URL and path params
  * to be shared across all.
  *
@@ -179,17 +189,13 @@ export const definePath = <
 >(
   path: TPath,
   operations: TOperations,
-): [OperationBodyNotAllowed<TOperations>] extends [never]
-  ? RoutesForPath<TPath, TOperations>
-  : OperationBodyNotAllowed<TOperations> => {
-  const routes: Record<string, PathOperation & { path: TPath }> = {};
+): DefinedPath<TPath, TOperations> => {
+  const pathRoutes: Record<string, PathOperation & { path: TPath }> = {};
 
-  for (const [name, operation] of Object.entries(operations)) {
-    // Add back the path.
-    routes[name] = { ...operation, path };
+  for (const [operationName, operation] of Object.entries(operations)) {
+    // Add back the path, which was passed once on the group rather than per operation.
+    pathRoutes[operationName] = { ...operation, path };
   }
 
-  return routes as [OperationBodyNotAllowed<TOperations>] extends [never]
-    ? RoutesForPath<TPath, TOperations>
-    : OperationBodyNotAllowed<TOperations>;
+  return pathRoutes as DefinedPath<TPath, TOperations>;
 };

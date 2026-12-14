@@ -48,9 +48,9 @@ export const decodeRequestBody = async (
   }
 
   const mimeType = getMimeType(request.headers.get(HttpHeader.ContentType));
-  const expected = consumes ?? DEFAULT_CONSUMES;
+  const consumedMimeType = consumes ?? DEFAULT_CONSUMES;
 
-  if (mimeType !== expected) {
+  if (mimeType !== consumedMimeType) {
     throw new UnsupportedMediaTypeError(mimeType);
   }
 
@@ -188,12 +188,12 @@ const serializeWith = async (
  * Writes a handler's answer as a response.
  */
 export const encodeResponseBody = async (
-  value: unknown,
+  handlerResult: unknown,
   codecs: readonly AnyCodec[] | undefined,
   produces: readonly string[] | undefined,
   context: ResponseContext,
 ): Promise<Response> => {
-  const representation = toRepresentation(value);
+  const representation = toRepresentation(handlerResult);
 
   // An absent mime is `response.empty`, which carries no body either.
   if (representation.mimeType === undefined) {
@@ -214,9 +214,9 @@ export const encodeResponseBody = async (
   }
 
   const { mimeType, body } = representation;
-  const declared = produces ?? DEFAULT_PRODUCES;
+  const declaredMimeTypes = produces ?? DEFAULT_PRODUCES;
 
-  if (!declared.includes(mimeType)) {
+  if (!declaredMimeTypes.includes(mimeType)) {
     throw new RouteError(
       `A handler chose "${mimeType}", which this route does not declare in \`produces\`.`,
       HttpStatus.InternalServerError,

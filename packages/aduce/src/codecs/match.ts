@@ -38,10 +38,13 @@ export const findCodecForMime = (
   userCodecs: readonly AnyCodec[] | undefined,
   mimeType: string,
 ): AnyCodec | undefined => {
-  const codecs = [...DEFAULT_CODECS, ...(userCodecs ?? [])].reverse();
+  // Reversed, so a user codec overriding a default is found first.
+  const codecsByPrecedence = [...DEFAULT_CODECS, ...(userCodecs ?? [])].reverse();
 
   return (
-    codecs.find((codec) => codecMatchesExactly(codec, mimeType)) ??
-    codecs.find((codec) => codecMatchesPattern(codec, mimeType))
+    // Try exact matches first.
+    codecsByPrecedence.find((codec) => codecMatchesExactly(codec, mimeType)) ??
+    // Then try pattern matches.
+    codecsByPrecedence.find((codec) => codecMatchesPattern(codec, mimeType))
   );
 };

@@ -6,7 +6,6 @@ import type {
   HttpStatuses,
   InferPathParamRecord,
   InferSchema,
-  MimesIncompatibleWithSchema,
   PassthroughRoute,
   RouteBodySchema,
   RouteConsumes,
@@ -19,6 +18,12 @@ import type {
   StandardSchemaV1,
 } from '@aduce/aduce';
 import { defaultQuerySerializer, HttpHeader, mergeHeaders } from '@aduce/aduce';
+import type {
+  BodySchemaIsIncompatibleWithCodec,
+  MimesIncompatibleWithSchema,
+  ResponseSchemaIsIncompatibleWithCodec,
+} from '@/codecs/resolve';
+import type { OrError, Prettify } from '@/utils/types';
 import { resolveAccept } from './accept';
 import type { AllowsEmptyResponse, HandlerResponse } from './body';
 import { createResponseContext, decodeRequestBody, encodeResponseBody } from './body';
@@ -26,8 +31,6 @@ import type { RouteErrorInfo, RouteValidationField } from './errors';
 import { RouteValidationError, toRouteErrorInfo } from './errors';
 import type { EmptyResponse, Representation } from './representation';
 import { withRequestId } from './requestId';
-
-type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
 type HandlerParams<TPath extends string> = InferPathParamRecord<string, TPath>;
 
@@ -73,22 +76,31 @@ export type HandlerResult<TRoute extends AnyRoute> = TRoute extends PassthroughR
       // From `response.empty`, only where the response schema admits no body.
       | (AllowsEmptyResponse<TRoute> extends true ? EmptyResponse : never);
 
+/**
+ * The mimes of one negotiation field whose codec cannot carry the schema's input.
+ *
+ * Always `'serialize'`, as a route's schemas describe the shape sent on the network.
+ */
+type SchemaMismatch<
+  TCodecs extends readonly AnyCodec[],
+  TSchema,
+  TMimeTypes extends string,
+> = MimesIncompatibleWithSchema<
+  InferSchema<TSchema, 'input', never>,
+  TCodecs,
+  TMimeTypes,
+  'serialize'
+>;
+
 type ConsumesMismatch<
   TRoute extends SchemaRoute,
   TCodecs extends readonly AnyCodec[],
-  TInput = InferSchema<RouteBodySchema<TRoute>, 'input', never>,
-> = MimesIncompatibleWithSchema<TInput, TCodecs, RouteConsumes<TRoute>, 'serialize'>;
+> = SchemaMismatch<TCodecs, RouteBodySchema<TRoute>, RouteConsumes<TRoute>>;
 
 type ProducesMismatch<
   TRoute extends SchemaRoute,
   TCodecs extends readonly AnyCodec[],
-  TInput = InferSchema<RouteResponseSchema<TRoute>, 'input', never>,
-> = MimesIncompatibleWithSchema<TInput, TCodecs, RouteProduces<TRoute>[number], 'serialize'>;
-
-export type RouteBodyIsIncompatibleWithCodec<TMimeType extends string> =
-  CompileError<`This route's body schema cannot be decoded from "${TMimeType}". Either change \`consumes\`, or change the body schema to match what that codec produces.`>;
-export type RouteResponseIsIncompatibleWithCodec<TMimeTypes extends string> =
-  CompileError<`This route's response schema cannot be encoded as "${TMimeTypes}". Either drop it from \`produces\`, supply a codec for it, or change the response schema.`>;
+> = SchemaMismatch<TCodecs, RouteResponseSchema<TRoute>, RouteProduces<TRoute>[number]>;
 
 type ProducesIncompatible<
   TRoute extends SchemaRoute,
@@ -98,8 +110,16 @@ type ProducesIncompatible<
 > =
   // Only when every mime fails. One failing out of several is refused by `response.as` instead.
   [RouteProduces<TRoute>[number]] extends [TMismatch]
-    ? RouteResponseIsIncompatibleWithCodec<TMismatch & string>
+    ? ResponseSchemaIsIncompatibleWithCodec<TMismatch & string>
     : never;
+
+type ConsumesIncompatible<
+  TRoute extends SchemaRoute,
+  TCodecs extends readonly AnyCodec[],
+  TMismatch = ConsumesMismatch<TRoute, TCodecs>,
+> = [TMismatch] extends [never]
+  ? ProducesIncompatible<TRoute, TCodecs>
+  : BodySchemaIsIncompatibleWithCodec<TMismatch & string>;
 
 /**
  * Fully validates a route's I/O. It checks that the route's `consumes` and `produces` have associated
@@ -110,13 +130,7 @@ export type RouteCodecsIncompatible<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[],
   TMissing = RouteMimesWithoutCodec<TRoute, TCodecs>,
-> = [TMissing] extends [never]
-  ? TRoute extends SchemaRoute
-    ? [ConsumesMismatch<TRoute, TCodecs>] extends [never]
-      ? ProducesIncompatible<TRoute, TCodecs>
-      : RouteBodyIsIncompatibleWithCodec<ConsumesMismatch<TRoute, TCodecs> & string>
-    : never
-  : TMissing;
+> = OrError<TMissing, TRoute extends SchemaRoute ? ConsumesIncompatible<TRoute, TCodecs> : never>;
 
 export type ErrorBodyIsIncompatibleWithSchema =
   CompileError<"The type `toErrorResponse` returns is not accepted by this route's `error` schema. Either widen the schema, or change the return type.">;
@@ -138,9 +152,7 @@ export type RouteHandlerIncompatible<
   TCodecs extends readonly AnyCodec[],
   TErrorBody,
   TCodecsIncompatible = RouteCodecsIncompatible<TRoute, TCodecs>,
-> = [TCodecsIncompatible] extends [never]
-  ? ErrorBodyMismatch<TRoute, TErrorBody>
-  : TCodecsIncompatible;
+> = OrError<TCodecsIncompatible, ErrorBodyMismatch<TRoute, TErrorBody>>;
 
 /**
  * What one route sets for itself.
@@ -425,6 +437,15 @@ const schemaHandler = (
   };
 };
 
+/**
+ * The runnable handler, or the compile error explaining why the route was refused.
+ */
+type CheckedRequestHandler<
+  TRoute extends AnyRoute,
+  TCodecs extends readonly AnyCodec[],
+  TErrorBody,
+> = OrError<RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>, RequestHandler>;
+
 export const createRequestHandler = <
   const TRoute extends AnyRoute,
   TErrorBody,
@@ -433,9 +454,7 @@ export const createRequestHandler = <
   route: TRoute,
   run: (args: HandlerArgs<TRoute, TCodecs>) => Promise<HandlerResult<TRoute>>,
   options: RequestHandlerOptions<TCodecs, TErrorBody>,
-): [RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>] extends [never]
-  ? RequestHandler
-  : RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody> => {
+): CheckedRequestHandler<TRoute, TCodecs, TErrorBody> => {
   const anyRun = run as unknown as AnyRun;
   const config: ResolvedConfig = {
     toErrorResponse: options.toErrorResponse as ToErrorResponse<unknown>,
@@ -446,7 +465,5 @@ export const createRequestHandler = <
     ? passthroughHandler(anyRun, config)
     : schemaHandler(route, anyRun, options, config);
 
-  return handler as [RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>] extends [never]
-    ? RequestHandler
-    : RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>;
+  return handler as CheckedRequestHandler<TRoute, TCodecs, TErrorBody>;
 };

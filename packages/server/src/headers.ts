@@ -1,5 +1,6 @@
 import type { CompileError, HeaderGuards } from '@aduce/aduce';
 import { HttpHeader } from '@aduce/aduce';
+import type { OrError } from '@/utils/types';
 
 type GuardsForName<TGuards extends HeaderGuards, TName extends string> = TName extends string
   ? // Lowercased, so every casing of a guarded name matches.
@@ -17,12 +18,11 @@ type GuardsForName<TGuards extends HeaderGuards, TName extends string> = TName e
  *
  * See `{@link GuardedHeaderFields}` for keys that aren't literals.
  */
-type GuardedHeaderName<TGuards extends HeaderGuards, TName extends string> = [
-  GuardsForName<TGuards, TName>,
-] extends [never]
-  ? TName
-  : // Return the compile error.
-    GuardsForName<TGuards, TName>;
+type GuardedHeaderName<
+  TGuards extends HeaderGuards,
+  TName extends string,
+  TGuard = GuardsForName<TGuards, TName>,
+> = OrError<TGuard, TName>;
 
 type GuardedHeaderWrite<TGuards extends HeaderGuards> = <TName extends string>(
   // `TName` is named explicitly so it is inferred from the argument. The conditional

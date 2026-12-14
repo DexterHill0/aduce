@@ -19,6 +19,14 @@ export type ElementType<TArray> = TArray extends readonly (infer TElement)[] ? T
 
 export type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
+/**
+ * `TOk` when nothing went wrong, otherwise the compile error (`TError`).
+ */
+export type OrError<TError, TOk> =
+  // Boxed, so a union of errors is tested as one. Distributing would return `TOk` for a `never`
+  // member of a union that also has an error.
+  [TError] extends [never] ? TOk : TError;
+
 declare const emptyObjectMarker: unique symbol;
 export type EmptyObject = { [emptyObjectMarker]?: never };
 

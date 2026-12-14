@@ -49,10 +49,10 @@ export type GuardedHeaderFields<TGuards extends HeaderGuards> = {
 /**
  * A copy of `headers` with every name in `names` removed, in any casing.
  */
-export const dropHeaders = (headers: Headers, names: readonly string[]): Headers => {
+export const dropHeaders = (headers: Headers, forbiddenNames: readonly string[]): Headers => {
   const kept = new Headers(headers);
 
-  for (const name of names) {
+  for (const name of forbiddenNames) {
     // `Headers` matches names case insensitively, so every casing is removed.
     kept.delete(name);
   }

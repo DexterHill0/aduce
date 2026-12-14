@@ -1,6 +1,7 @@
 import { expectTypeOf, test } from 'vitest';
 
-import { type GuardedHeaderFields, type HeadersFor, HttpHeader } from '../index';
+import type { HeadersFor } from '../fetch/negotiation';
+import { type GuardedHeaderFields, HttpHeader } from './headers';
 
 test('request headers refuse Content-Type and Accept in each common casing', () => {
   expectTypeOf<{ [HttpHeader.ContentType]: string }>().not.toExtend<HeadersFor<false>>();

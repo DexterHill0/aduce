@@ -1,5 +1,4 @@
 export { blobCodec } from './codecs/builtin/blob';
-export type { DefaultCodecs } from './codecs/builtin/defaults';
 export { DEFAULT_CODECS } from './codecs/builtin/defaults';
 export { formUrlEncodedCodec } from './codecs/builtin/form-urlencoded';
 export type { JsonValue } from './codecs/builtin/json';
@@ -17,28 +16,12 @@ export type {
   MimeMatcher,
   MimeMatchersMustBeLiteral,
   MimePattern,
-  MimeSubtypeMatcher,
-  MimeSubtypeWildcard,
-  MimeTypeMatcher,
-  MimeTypesMustBeLiteral,
-  MimeTypeWildcard,
 } from './codecs/mime';
 
-export type {
-  BodySchemaIsIncompatibleWithCodec,
-  CodecRoles,
-  ConsumesHasMimeWithNoCodec,
-  MimesIncompatibleWithSchema,
-  MimesWithoutCodec,
-  NoMatchingCodecFoundForMime,
-  ProducesHasMimeWithNoCodec,
-  ResponseSchemaIsIncompatibleWithCodec,
-} from './codecs/resolve';
 export type {
   AnyCodec,
   Codec,
   CodecSerializeContext,
-  CodecShape,
   CodecSource,
 } from './codecs/types';
 export {
@@ -67,8 +50,6 @@ export type {
 } from './fetch/fetch';
 export { fetch } from './fetch/fetch';
 export type {
-  CommonHeaders,
-  ContentNegotiation,
   CustomHeaders,
   HeadersFor,
 } from './fetch/negotiation';
@@ -79,11 +60,8 @@ export type {
 } from './fetch/options';
 export type {
   CallResult,
-  InferCallBody,
   InferErrorDetails,
   InferResponse,
-  MimeBodiesCannotBeShared,
-  SchemasFor,
 } from './fetch/schemas';
 
 export type { ContentTypes, DefaultContentType } from './http/content-type';
@@ -99,17 +77,13 @@ export type {
   HttpHeaders,
 } from './http/headers';
 export { dropHeaders, HttpHeader, mergeHeaders } from './http/headers';
-export type {
-  BodylessMethods,
-  HttpMethods,
-  IsBodylessMethod,
-} from './http/method';
+export type { HttpMethods } from './http/method';
 export {
   BODYLESS_METHOD,
   HttpMethod,
   isBodylessMethod,
 } from './http/method';
-export type { BodylessStatuses, HttpStatuses } from './http/status';
+export type { HttpStatuses } from './http/status';
 export {
   BODYLESS_STATUS,
   HttpStatus,
@@ -127,7 +101,6 @@ export { definePlugin } from './plugins/define';
 export type {
   FetchHooks,
   FetchPlugin,
-  FetchPluginShape,
   InferPluginOptions,
 } from './plugins/types';
 export type {
@@ -143,9 +116,7 @@ export type {
 export { createClient } from './routes/client';
 export type {
   AnyRoute,
-  IsPassthroughRoute,
   PassthroughRoute,
-  RouteBodyNotAllowedForMethod,
   RouteBodySchema,
   RouteConsumes,
   RouteErrorSchema,
@@ -177,12 +148,11 @@ export type {
   AnyQuery,
   AnyQuerySerializer,
   InferPathParamRecord,
-  ParamsOption,
   ParamsSerializer,
-  QuerySerializer,
+  QuerySerializerShape,
   Serializers,
 } from './serializers/types';
 export type { InferSchema, StandardSchemaV1 } from './standard-schema';
 export { shape, voidSchema } from './standard-schema';
 export type { BRAND_SYMBOL, Brand } from './utils/brand';
-export type { CompileError, IsCompileError } from './utils/compile-error';
+export type { CompileError } from './utils/compile-error';

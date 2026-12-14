@@ -1,17 +1,15 @@
 import { expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
-
-import {
-  type ContentType,
-  defineCodec,
-  type InferResponse,
-  type JsonValue,
-  type MimeBodiesCannotBeShared,
-  type MimeTypesMustBeLiteral,
-  type NoMatchingCodecFoundForMime,
-  type ResponseSchemaIsIncompatibleWithCodec,
-  type StandardSchemaV1,
-} from '../index';
+import type { JsonValue } from '../codecs/builtin/json';
+import { defineCodec } from '../codecs/define';
+import type { MimeTypesMustBeLiteral } from '../codecs/mime';
+import type {
+  NoMatchingCodecFoundForMime,
+  ResponseSchemaIsIncompatibleWithCodec,
+} from '../codecs/resolve';
+import type { ContentType } from '../http/content-type';
+import type { StandardSchemaV1 } from '../standard-schema';
+import type { InferResponse, MimeBodiesCannotBeShared } from './schemas';
 
 const blobMime = 'application/x-blob';
 const noCodec = 'application/pdf';

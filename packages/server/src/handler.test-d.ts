@@ -1,15 +1,12 @@
 import { ContentType, defineRoute, HttpHeader, HttpMethod } from '@aduce/aduce';
 import { expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
-
-import type { HandlerResponse, RouteResponseIsNotEmpty } from './body';
 import type {
-  HandlerArgs,
-  HandlerResult,
-  RouteBodyIsIncompatibleWithCodec,
-  RouteCodecsIncompatible,
-  RouteResponseIsIncompatibleWithCodec,
-} from './handler';
+  BodySchemaIsIncompatibleWithCodec,
+  ResponseSchemaIsIncompatibleWithCodec,
+} from '@/codecs/resolve';
+import type { HandlerResponse, RouteResponseIsNotEmpty } from './body';
+import type { HandlerArgs, HandlerResult, RouteCodecsIncompatible } from './handler';
 import type { EmptyResponse } from './representation';
 
 const report = defineRoute({
@@ -68,7 +65,7 @@ test('codecs are refused only when no produced mime can carry the response', () 
 
   expectTypeOf<RouteCodecsIncompatible<typeof item, []>>().toBeNever();
   expectTypeOf<RouteCodecsIncompatible<typeof binaryOnly, []>>().toEqualTypeOf<
-    RouteResponseIsIncompatibleWithCodec<typeof ContentType.OctetStream>
+    ResponseSchemaIsIncompatibleWithCodec<typeof ContentType.OctetStream>
   >();
 });
 
@@ -81,6 +78,6 @@ test('codecs are refused when consumes cannot carry the body', () => {
   });
 
   expectTypeOf<RouteCodecsIncompatible<typeof upload, []>>().toEqualTypeOf<
-    RouteBodyIsIncompatibleWithCodec<typeof ContentType.Text>
+    BodySchemaIsIncompatibleWithCodec<typeof ContentType.Text>
   >();
 });

@@ -12,22 +12,29 @@ export type SafeResultOf<TMethod extends AnyRouteMethod> = ThrowFalseResult<
   RouteErrorDetails<RouteOf<TMethod>>
 >;
 
-export type RouteQueryOverrides<TMethod extends AnyRouteMethod, TError = ErrorOf<TMethod>> = Omit<
-  UseQueryOptions<ResultOf<TMethod>, TError, ResultOf<TMethod>, RouteQueryKey>,
-  'queryKey' | 'queryFn'
->;
+/**
+ * A query's own options, minus the two this package adds from the route.
+ */
+type Overrides<TOptions> = Omit<TOptions, 'queryKey' | 'queryFn'>;
+
+export type RouteQueryOverrides<
+  TMethod extends AnyRouteMethod,
+  TError = ErrorOf<TMethod>,
+> = Overrides<UseQueryOptions<ResultOf<TMethod>, TError, ResultOf<TMethod>, RouteQueryKey>>;
 
 export type RouteSuspenseQueryOverrides<
   TMethod extends AnyRouteMethod,
   TError = ErrorOf<TMethod>,
-> = Omit<
-  UseSuspenseQueryOptions<ResultOf<TMethod>, TError, ResultOf<TMethod>, RouteQueryKey>,
-  'queryKey' | 'queryFn'
->;
+> = Overrides<UseSuspenseQueryOptions<ResultOf<TMethod>, TError, ResultOf<TMethod>, RouteQueryKey>>;
 
-export type RouteSafeQueryOverrides<TMethod extends AnyRouteMethod> = Omit<
-  UseQueryOptions<SafeResultOf<TMethod>, never, SafeResultOf<TMethod>, RouteQueryKey>,
-  'queryKey' | 'queryFn'
+export type RouteSafeQueryOverrides<TMethod extends AnyRouteMethod> = Overrides<
+  UseQueryOptions<
+    SafeResultOf<TMethod>,
+    // `never` for the error, as a `throw: false` call returns with the failure in `data` instead.
+    never,
+    SafeResultOf<TMethod>,
+    RouteQueryKey
+  >
 >;
 
 const callWith = <TMethod extends AnyRouteMethod>(

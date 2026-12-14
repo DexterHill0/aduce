@@ -68,7 +68,7 @@ const handleSuccessResponse = async <TRes>(
   produces: readonly string[],
 ): Promise<RequestEnvelope<TRes>> => {
   const passthrough = context.passthrough === true;
-  const decoded = hasResponseBody(response, context.method)
+  const decodedBody = hasResponseBody(response, context.method)
     ? await decodeResponseBody(response, context, codecs, produces, passthrough)
     : undefined;
 
@@ -79,12 +79,12 @@ const handleSuccessResponse = async <TRes>(
     : undefined;
 
   if (!responseSchema) {
-    await runSuccessHooks(hooks.onSuccess, decoded, response, context);
+    await runSuccessHooks(hooks.onSuccess, decodedBody, response, context);
 
-    return { data: decoded as TRes, response, request: context };
+    return { data: decodedBody as TRes, response, request: context };
   }
 
-  const result = await responseSchema['~standard'].validate(decoded);
+  const result = await responseSchema['~standard'].validate(decodedBody);
 
   if (result.issues) {
     const error = await normalizeError({
@@ -137,9 +137,11 @@ export const executeRequest = async <TRes = unknown>(
   const method = initializedOptions.method;
   const codecs = initializedOptions.codecs ?? [];
   const passthrough = initializedOptions.passthrough === true;
-  const merged = mergeHeaders(initializedOptions.headers);
+  const mergedHeaders = mergeHeaders(initializedOptions.headers);
   // A passthrough defines no codecs, so it forwards an incoming request's headers as they are.
-  const headers = passthrough ? merged : dropHeaders(merged, FORBIDDEN_REQUEST_HEADERS);
+  const headers = passthrough
+    ? mergedHeaders
+    : dropHeaders(mergedHeaders, FORBIDDEN_REQUEST_HEADERS);
   const produces = passthrough ? [] : (initializedOptions.produces ?? DEFAULT_PRODUCES);
   // Unlike produces, no consumes set means no content in the body, so leave it undefined rather than
   // defaulting to `DEFAULT_CONSUMES`.

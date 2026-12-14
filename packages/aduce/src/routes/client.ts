@@ -16,7 +16,7 @@ import type {
   ParamsOption,
   Serializers,
 } from '../serializers/types';
-import type { Prettify } from '../utils/types';
+import type { OrError, Prettify } from '../utils/types';
 import type {
   AnyRoute,
   IsPassthroughRoute,
@@ -222,9 +222,7 @@ type CheckedRouteMethod<
   TQuerySerializer extends AnyQuerySerializer,
   TParamsSerializer extends AnyParamsSerializer,
   TMissing = RouteMimesWithoutCodec<TRoute, TCodecs>,
-> = [TMissing] extends [never]
-  ? RouteMethod<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>
-  : TMissing;
+> = OrError<TMissing, RouteMethod<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>>;
 
 /**
  * The client containing the routes, under the names they were given.
@@ -299,10 +297,10 @@ export const createClient = <
 ): Client<TRoutes, TCodecs, TQuerySerializer, TParamsSerializer> => {
   const client: Record<string, unknown> = {};
 
-  for (const [name, route] of Object.entries(routes)) {
-    const method = (options: ErasedOptions) => callRoute(config, route, options);
+  for (const [routeName, route] of Object.entries(routes)) {
+    const routeMethod = (options: ErasedOptions) => callRoute(config, route, options);
 
-    client[name] = Object.assign(method, {
+    client[routeName] = Object.assign(routeMethod, {
       route,
       url: (options: ErasedOptions) => resolveUrl(config, route, options),
     });

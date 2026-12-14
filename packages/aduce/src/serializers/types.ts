@@ -9,7 +9,10 @@ import type { WidenInterfaces } from '../utils/types';
 export type AnyQuery = object;
 
 /**
- * Shared shape of a query serializer, so this doesn't enforce any rules such as symmetry.
+ * A query serializer, which encodes and decodes data to and from URL query params.
+ *
+ * Symmetry is required on `defineQuerySerializer`'s argument rather than defined here, as the
+ * opaque `AnyQuerySerializer` has to be able to describe one with types that aren't symmetric.
  */
 export type QuerySerializerShape<TEncode extends AnyQuery = AnyQuery, TDecode = TEncode> = {
   readonly id: string;
@@ -18,15 +21,6 @@ export type QuerySerializerShape<TEncode extends AnyQuery = AnyQuery, TDecode = 
   readonly encode: (query: TEncode) => string;
   readonly decode: (searchParams: URLSearchParams) => TDecode;
 };
-
-/**
- * A query serializer. It must be symmetric, so query params encoded by this serializer can also
- * be decoded into the same object.
- */
-export type QuerySerializer<
-  TEncode extends AnyQuery = AnyQuery,
-  TDecode extends TEncode = TEncode,
-> = QuerySerializerShape<TEncode, TDecode>;
 
 /**
  * The shape used for an opaque query serializer.

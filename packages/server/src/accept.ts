@@ -24,11 +24,11 @@ export const resolveAccept = (
   acceptHeaderValue: string | null | undefined,
   produces: readonly string[] | undefined,
 ): string => {
-  const best = negotiatorFor(acceptHeaderValue).mediaType(produces ?? DEFAULT_PRODUCES);
+  const negotiated = negotiatorFor(acceptHeaderValue).mediaType(produces ?? DEFAULT_PRODUCES);
 
-  if (best === undefined) {
+  if (negotiated === undefined) {
     throw new NotAcceptableError(acceptHeaderValue ?? '');
   }
 
-  return best;
+  return negotiated;
 };

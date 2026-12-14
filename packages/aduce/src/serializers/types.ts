@@ -14,7 +14,7 @@ export type AnyQuery = object;
  * Symmetry is required on `defineQuerySerializer`'s argument rather than defined here, as the
  * opaque `AnyQuerySerializer` has to be able to describe one with types that aren't symmetric.
  */
-export type QuerySerializerShape<TEncode extends AnyQuery = AnyQuery, TDecode = TEncode> = {
+export type QuerySerializer<TEncode extends AnyQuery = AnyQuery, TDecode = TEncode> = {
   readonly id: string;
   readonly name: string;
   readonly description?: string;
@@ -31,7 +31,7 @@ export type QuerySerializerShape<TEncode extends AnyQuery = AnyQuery, TDecode = 
  *
  * Any serializer taken as an argument should be a generic with this as the constraint.
  */
-export type AnyQuerySerializer = QuerySerializerShape<never, unknown>;
+export type AnyQuerySerializer = QuerySerializer<never, unknown>;
 
 type InferQuerySerializerInput<TQuerySerializer extends AnyQuerySerializer> = Parameters<
   TQuerySerializer['encode']

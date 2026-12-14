@@ -31,7 +31,7 @@ const codecMatchesPattern = (codec: AnyCodec, mimeType: string): boolean => {
  * available. It doesn't make any decisions about the what a given request can consume or
  * produce.
  *
- * Must match the `{@link FindCodecByMime}` behaviour, so the codec arrays are equal in types and
+ * Must match the `{@link FindCodecForMime}` behaviour, so the codec arrays are equal in types and
  * in logic.
  */
 export const findCodecForMime = (

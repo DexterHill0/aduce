@@ -24,7 +24,7 @@ import type {
   RouteBodySchema,
   RouteConsumes,
   RouteErrorSchema,
-  RouteMimesWithoutCodec,
+  RouteMimesRefusal,
   RouteProduces,
   RouteQuerySchema,
   RouteResponseSchema,
@@ -216,12 +216,12 @@ export type RouteMethod<
  * Per route rather than on the whole client, so one unusable route fails where it is called rather
  * than taking every other route down with it.
  */
-type CheckedRouteMethod<
+type RouteMethodOrError<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[],
   TQuerySerializer extends AnyQuerySerializer,
   TParamsSerializer extends AnyParamsSerializer,
-  TMissing = RouteMimesWithoutCodec<TRoute, TCodecs>,
+  TMissing = RouteMimesRefusal<TRoute, TCodecs>,
 > = OrError<TMissing, RouteMethod<TRoute, TCodecs, TQuerySerializer, TParamsSerializer>>;
 
 /**
@@ -233,7 +233,7 @@ export type Client<
   TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
 > = {
-  readonly [TName in keyof TRoutes]: CheckedRouteMethod<
+  readonly [TName in keyof TRoutes]: RouteMethodOrError<
     TRoutes[TName],
     TCodecs,
     TQuerySerializer,

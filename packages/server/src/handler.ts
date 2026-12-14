@@ -10,7 +10,7 @@ import type {
   RouteBodySchema,
   RouteConsumes,
   RouteErrorSchema,
-  RouteMimesWithoutCodec,
+  RouteMimesRefusal,
   RouteProduces,
   RouteQuerySchema,
   RouteResponseSchema,
@@ -20,7 +20,7 @@ import type {
 import { defaultQuerySerializer, HttpHeader, mergeHeaders } from '@aduce/aduce';
 import type {
   BodySchemaIsIncompatibleWithCodec,
-  MimesIncompatibleWithSchema,
+  MimesMismatchingSchema,
   ResponseSchemaIsIncompatibleWithCodec,
 } from '@/codecs/resolve';
 import type { OrError, Prettify } from '@/utils/types';
@@ -85,12 +85,7 @@ type SchemaMismatch<
   TCodecs extends readonly AnyCodec[],
   TSchema,
   TMimeTypes extends string,
-> = MimesIncompatibleWithSchema<
-  InferSchema<TSchema, 'input', never>,
-  TCodecs,
-  TMimeTypes,
-  'serialize'
->;
+> = MimesMismatchingSchema<InferSchema<TSchema, 'input', never>, TCodecs, TMimeTypes, 'serialize'>;
 
 type ConsumesMismatch<
   TRoute extends SchemaRoute,
@@ -102,7 +97,7 @@ type ProducesMismatch<
   TCodecs extends readonly AnyCodec[],
 > = SchemaMismatch<TCodecs, RouteResponseSchema<TRoute>, RouteProduces<TRoute>[number]>;
 
-type ProducesIncompatible<
+type ProducesRefusal<
   TRoute extends SchemaRoute,
   TCodecs extends readonly AnyCodec[],
   // A parameter, so it resolves once rather than at each use.
@@ -113,12 +108,12 @@ type ProducesIncompatible<
     ? ResponseSchemaIsIncompatibleWithCodec<TMismatch & string>
     : never;
 
-type ConsumesIncompatible<
+type ConsumesRefusal<
   TRoute extends SchemaRoute,
   TCodecs extends readonly AnyCodec[],
   TMismatch = ConsumesMismatch<TRoute, TCodecs>,
 > = [TMismatch] extends [never]
-  ? ProducesIncompatible<TRoute, TCodecs>
+  ? ProducesRefusal<TRoute, TCodecs>
   : BodySchemaIsIncompatibleWithCodec<TMismatch & string>;
 
 /**
@@ -126,11 +121,11 @@ type ConsumesIncompatible<
  * `codecs` and, if any schemas are set, that their inputs are assignable to the codecs `consumes`
  * and `produces` map to.
  */
-export type RouteCodecsIncompatible<
+export type RouteCodecsRefusal<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[],
-  TMissing = RouteMimesWithoutCodec<TRoute, TCodecs>,
-> = OrError<TMissing, TRoute extends SchemaRoute ? ConsumesIncompatible<TRoute, TCodecs> : never>;
+  TMissing = RouteMimesRefusal<TRoute, TCodecs>,
+> = OrError<TMissing, TRoute extends SchemaRoute ? ConsumesRefusal<TRoute, TCodecs> : never>;
 
 export type ErrorBodyIsIncompatibleWithSchema =
   CompileError<"The type `toErrorResponse` returns is not accepted by this route's `error` schema. Either widen the schema, or change the return type.">;
@@ -147,11 +142,11 @@ type ErrorBodyMismatch<TRoute extends AnyRoute, TErrorBody> =
 /**
  * The compile error to return in place of a handler, or `never` when the route is fully validated.
  */
-export type RouteHandlerIncompatible<
+export type RouteHandlerRefusal<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[],
   TErrorBody,
-  TCodecsIncompatible = RouteCodecsIncompatible<TRoute, TCodecs>,
+  TCodecsIncompatible = RouteCodecsRefusal<TRoute, TCodecs>,
 > = OrError<TCodecsIncompatible, ErrorBodyMismatch<TRoute, TErrorBody>>;
 
 /**
@@ -279,7 +274,7 @@ export type RequestHandler = (
   params: Record<string, string>,
 ) => Promise<Response>;
 
-type AnyRun = (args: Record<string, unknown>) => Promise<unknown>;
+type ErasedHandler = (args: Record<string, unknown>) => Promise<unknown>;
 
 /**
  * A caller's own id is kept, so one id covers every stage of a request.
@@ -381,7 +376,7 @@ const runRequest = (
 ): Promise<Response> =>
   withRequestId(requestId, () => runScoped(request, requestId, errorHeaders, config, run));
 
-const passthroughHandler = (run: AnyRun, config: ResolvedConfig): RequestHandler => {
+const passthroughHandler = (run: ErasedHandler, config: ResolvedConfig): RequestHandler => {
   return async (request, params) => {
     const requestId = requestIdOf(request);
 
@@ -397,7 +392,7 @@ const passthroughHandler = (run: AnyRun, config: ResolvedConfig): RequestHandler
 
 const schemaHandler = (
   route: SchemaRoute,
-  run: AnyRun,
+  run: ErasedHandler,
   options: RouteHandlerOptions<readonly AnyCodec[]>,
   config: ResolvedConfig,
 ): RequestHandler => {
@@ -440,11 +435,11 @@ const schemaHandler = (
 /**
  * The runnable handler, or the compile error explaining why the route was refused.
  */
-type CheckedRequestHandler<
+type RequestHandlerOrError<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[],
   TErrorBody,
-> = OrError<RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>, RequestHandler>;
+> = OrError<RouteHandlerRefusal<TRoute, TCodecs, TErrorBody>, RequestHandler>;
 
 export const createRequestHandler = <
   const TRoute extends AnyRoute,
@@ -454,8 +449,8 @@ export const createRequestHandler = <
   route: TRoute,
   run: (args: HandlerArgs<TRoute, TCodecs>) => Promise<HandlerResult<TRoute>>,
   options: RequestHandlerOptions<TCodecs, TErrorBody>,
-): CheckedRequestHandler<TRoute, TCodecs, TErrorBody> => {
-  const anyRun = run as unknown as AnyRun;
+): RequestHandlerOrError<TRoute, TCodecs, TErrorBody> => {
+  const anyRun = run as unknown as ErasedHandler;
   const config: ResolvedConfig = {
     toErrorResponse: options.toErrorResponse as ToErrorResponse<unknown>,
     onRequestComplete: options.onRequestComplete,
@@ -465,5 +460,5 @@ export const createRequestHandler = <
     ? passthroughHandler(anyRun, config)
     : schemaHandler(route, anyRun, options, config);
 
-  return handler as CheckedRequestHandler<TRoute, TCodecs, TErrorBody>;
+  return handler as RequestHandlerOrError<TRoute, TCodecs, TErrorBody>;
 };

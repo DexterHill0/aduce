@@ -63,7 +63,7 @@ const isRepresentation = (value: unknown): value is AnyRepresentation =>
       value.body !== undefined);
 
 /**
- * A handler's function is typed with `AnyRun`, which makes the return type be `unknown`. The brand
+ * A handler's function is typed with `ErasedHandler`, which makes the return type be `unknown`. The brand
  * should prevent the wrong thing from being returned, so a cast would be suitable, but this is
  * just an extra safeguard.
  */

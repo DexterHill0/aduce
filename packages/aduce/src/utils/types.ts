@@ -5,7 +5,7 @@
  * A union is flat, so no member of one is itself a union. `JsonValue | Blob` is not two members, it
  * is every member of `JsonValue` plus `Blob`, and all of them get intersected, so the result is
  * `never` rather than `JsonValue & Blob`. Where the parts have to stay apart, box each in a tuple or
- * a function first, as `CodecResponsesFor` does.
+ * a function first, as `CodecBodiesFor` does.
  */
 export type UnionToIntersection<TUnion> =
   // Distributes, so each member becomes its own single parameter function.

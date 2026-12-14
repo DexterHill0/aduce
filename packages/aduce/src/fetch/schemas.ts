@@ -1,9 +1,9 @@
 import type { MimeTypesMustBeLiteral } from '../codecs/mime';
 import type {
+  CodecBodyFor,
   CodecRoles,
-  InferCodecResponse,
   InferSchemaBody,
-  MimesIncompatibleWithSchema,
+  MimesMismatchingSchema,
   ResponseSchemaIsIncompatibleWithCodec,
 } from '../codecs/resolve';
 import type { AnyCodec } from '../codecs/types';
@@ -70,14 +70,14 @@ export type InferCallBody<
 > = TBodySchema extends StandardSchemaV1
   ? InferSchemaBody<InferSchema<TBodySchema, 'input'>, TCodecs, TConsumes>
   : // With no schema the body is whatever the `consumes` codec writes.
-    InferCodecResponse<TCodecs, TConsumes, 'serialize'>;
+    CodecBodyFor<TCodecs, TConsumes, 'serialize'>;
 
 // A side that writes the response hands over the shape that goes on the response, which is the
 // schema's input. A side that reads one gets the schema's output, since that is what validating
 // the response shape produces.
 type SchemaSideFor<TRole extends CodecRoles> = TRole extends 'serialize' ? 'input' : 'output';
 
-type InferResponseInner<
+type SchemaResponseOrError<
   TResponseSchema extends StandardSchemaV1,
   TRole extends CodecRoles,
   TCodecs extends readonly AnyCodec[],
@@ -85,7 +85,7 @@ type InferResponseInner<
   // Asserts that the `response` schema's input is accepted by every codec matching the `produces`
   // mime types. Returns `never` if so, or the mime types if not, which go into the error message.
   // _Always_ the input here, as that is the data shape in the response.
-  TMismatch = MimesIncompatibleWithSchema<
+  TMismatch = MimesMismatchingSchema<
     InferSchema<TResponseSchema, 'input'>,
     TCodecs,
     TMimeTypes,
@@ -108,7 +108,7 @@ type SomeMimeBodySatisfies<
   TCombined,
 > = TMimeTypes extends string
   ? // Boxed, so a body that is itself a union is tested whole rather than per member.
-    [InferCodecResponse<TCodecs, TMimeTypes, 'serialize'>] extends [TCombined]
+    [CodecBodyFor<TCodecs, TMimeTypes, 'serialize'>] extends [TCombined]
     ? true
     : never
   : never;
@@ -129,7 +129,7 @@ type WritableBody<TCodecs extends readonly AnyCodec[], TMimeTypes extends string
  * The bodies of every mime in `produces`, combined. An intersection for a writer and a union for a
  * reader, as `{@link CallResult}` explains.
  */
-type CodecResponsesFor<
+type CodecBodiesFor<
   TCodecs extends readonly AnyCodec[],
   TMimeTypes extends string,
   TRole extends CodecRoles,
@@ -143,8 +143,8 @@ type CodecResponsesFor<
   // inferring a response type returns a union). This is the same principle behind `UnionToIntersection`.
   {
     readonly [TMimeType in TMimeTypes]: (
-      body: InferCodecResponse<TCodecs, TMimeType, 'serialize'>,
-    ) => InferCodecResponse<TCodecs, TMimeType, 'deserialize'>;
+      body: CodecBodyFor<TCodecs, TMimeType, 'serialize'>,
+    ) => CodecBodyFor<TCodecs, TMimeType, 'deserialize'>;
   }[TMimeTypes] extends (body: infer TWritten) => infer TRead
     ? TRole extends 'serialize'
       ? // A parameter is contravariant, so the bodies intersect. The accept mime can be resolved at
@@ -169,13 +169,13 @@ export type InferResponse<
   TCodecs extends readonly AnyCodec[],
   TMimeTypes extends string,
 > = TResponseSchema extends StandardSchemaV1
-  ? InferResponseInner<TResponseSchema, TRole, TCodecs, TMimeTypes>
+  ? SchemaResponseOrError<TResponseSchema, TRole, TCodecs, TMimeTypes>
   : // Check if the mime type(s) were widened. Non-distributive otherwise it would always return
     // an error since a the check would distribute over a valid string union, which would pass.
     // Without the check, a widened mime would match every codec, giving the wrong return type.
     [string] extends [TMimeTypes]
     ? MimeTypesMustBeLiteral
-    : CodecResponsesFor<TCodecs, TMimeTypes, TRole>;
+    : CodecBodiesFor<TCodecs, TMimeTypes, TRole>;
 
 /**
  * What a network request resolves to. Used in the one-off fetch, a route call's return value,

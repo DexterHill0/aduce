@@ -93,7 +93,7 @@ type ConsumesWithoutCodec<TRoute, TCodecs extends readonly AnyCodec[]> = TRoute 
  * A route is defined before the codecs are known, so `defineRoute` cannot answer this. Both the
  * client and the route handler apply it, as either one can be the side holding the wrong codecs.
  */
-export type RouteMimesWithoutCodec<
+export type RouteMimesRefusal<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[],
   TUnproducible extends string = MimesWithoutCodec<TCodecs, RouteProduces<TRoute>[number]>,
@@ -110,7 +110,7 @@ export type RouteBodyNotAllowedForMethod<TMethod extends string> =
 /**
  * Compile error for a bodyless method that declares a body schema, or `never` otherwise.
  */
-type RouteBodyNotAllowed<TRoute> =
+type RouteBodyRefusal<TRoute> =
   // Matches the `method` and `schema` properties specifically, as `RouteShape` has no `schemas`
   // sinces it's a union with PassthroughRoute, and `definePath` uses `SchemaRoute` but with
   // `path` omitted, so no type describes the shape needed, besides an explicit literal.
@@ -129,16 +129,16 @@ type RouteBodyNotAllowed<TRoute> =
 /**
  * The branded route, or the compile error explaining why it was refused.
  */
-type DefinedRoute<TRoute extends RouteShape> = OrError<
-  RouteBodyNotAllowed<TRoute>,
+type RouteOrError<TRoute extends RouteShape> = OrError<
+  RouteBodyRefusal<TRoute>,
   Brand<RouteBrand, TRoute>
 >;
 
 /**
  * Defines the shape of a singular, reusable API route.
  */
-export const defineRoute = <const TRoute extends RouteShape>(route: TRoute): DefinedRoute<TRoute> =>
-  route as DefinedRoute<TRoute>;
+export const defineRoute = <const TRoute extends RouteShape>(route: TRoute): RouteOrError<TRoute> =>
+  route as RouteOrError<TRoute>;
 
 /**
  * One route within a path group. The path comes from the option in `definePath`.
@@ -146,10 +146,11 @@ export const defineRoute = <const TRoute extends RouteShape>(route: TRoute): Def
 type PathOperation = DistributiveOmit<RouteShape, 'path'>;
 
 /**
- * `RouteBodyNotAllowed` compile error for multiple routes in a path group.
+ * `RouteBodyRefusal` across every route in a path group, or `never` when each one is allowed its
+ * body schema.
  */
-type OperationBodyNotAllowed<TOperations> = {
-  readonly [TName in keyof TOperations]: RouteBodyNotAllowed<TOperations[TName]>;
+type OperationBodyRefusal<TOperations> = {
+  readonly [TName in keyof TOperations]: RouteBodyRefusal<TOperations[TName]>;
 }[keyof TOperations];
 
 /**
@@ -170,10 +171,10 @@ type RoutesForPath<
 /**
  * The branded routes of the group, or the compile error from whichever operation was refused.
  */
-type DefinedPath<
+type PathOrError<
   TPath extends string,
   TOperations extends Readonly<Record<string, PathOperation>>,
-> = OrError<OperationBodyNotAllowed<TOperations>, RoutesForPath<TPath, TOperations>>;
+> = OrError<OperationBodyRefusal<TOperations>, RoutesForPath<TPath, TOperations>>;
 
 /**
  * Groups multiple HTTP operations on a single endpoint, allowing the same URL and path params
@@ -189,7 +190,7 @@ export const definePath = <
 >(
   path: TPath,
   operations: TOperations,
-): DefinedPath<TPath, TOperations> => {
+): PathOrError<TPath, TOperations> => {
   const pathRoutes: Record<string, PathOperation & { path: TPath }> = {};
 
   for (const [operationName, operation] of Object.entries(operations)) {
@@ -197,5 +198,5 @@ export const definePath = <
     pathRoutes[operationName] = { ...operation, path };
   }
 
-  return pathRoutes as DefinedPath<TPath, TOperations>;
+  return pathRoutes as PathOrError<TPath, TOperations>;
 };

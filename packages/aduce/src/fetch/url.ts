@@ -5,7 +5,7 @@ import type {
   AnyQuery,
   AnyQuerySerializer,
   ParamsSerializer,
-  QuerySerializerShape,
+  QuerySerializer,
   Serializers,
 } from '../serializers/types';
 
@@ -36,7 +36,7 @@ const buildURL = (path: string, options: BuildUrlOptions): URL => {
 
   // Both are erased to their opaque shapes, which take `never`, so they are widened back to call them.
   const encodeParams = (paramsSerializer as ParamsSerializer).encode;
-  const encodeQuery = (querySerializer as QuerySerializerShape).encode;
+  const encodeQuery = (querySerializer as QuerySerializer).encode;
 
   const substitutedPath = params ? encodeParams(path, params) : path;
 

@@ -34,7 +34,7 @@ export type {
   NextRouteContext,
   NextRouteFunction,
   NextRouteParams,
-  RouteHandlerResult,
+  RouteHandlerOrError,
   RouteHandlers,
 } from './next';
 export {

@@ -120,7 +120,7 @@ export type {
   RouteBodySchema,
   RouteConsumes,
   RouteErrorSchema,
-  RouteMimesWithoutCodec,
+  RouteMimesRefusal,
   RouteProduces,
   RouteQuerySchema,
   RouteResponseSchema,
@@ -149,7 +149,7 @@ export type {
   AnyQuerySerializer,
   InferPathParamRecord,
   ParamsSerializer,
-  QuerySerializerShape,
+  QuerySerializer,
   Serializers,
 } from './serializers/types';
 export type { InferSchema, StandardSchemaV1 } from './standard-schema';

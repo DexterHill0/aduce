@@ -4,8 +4,8 @@ import type {
   HandlerArgs,
   HandlerResult,
   RequestHandler,
-  RouteHandlerIncompatible,
   RouteHandlerOptions,
+  RouteHandlerRefusal,
   RouteHandlersConfig,
 } from './handler';
 import { createRequestHandler } from './handler';
@@ -43,17 +43,17 @@ export const toNextRoute =
 /**
  * The route's methods when it validates, or the compile error explaining why it does not.
  *
- * It is a named export so declaration emit can print it as `import("@aduce/server").RouteHandlerResult<…>`.
+ * It is a named export so declaration emit can print it as `import("@aduce/server").RouteHandlerOrError<…>`.
  * Written inline, the conditional loses its alias and emit expands it down to `CompileError`'s symbol,
  * which a consumer's `.d.ts` cannot name.
  */
-export type RouteHandlerResult<
+export type RouteHandlerOrError<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[],
   TErrorBody,
-> = [RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>] extends [never]
+> = [RouteHandlerRefusal<TRoute, TCodecs, TErrorBody>] extends [never]
   ? Readonly<Record<TRoute['method'], NextRouteFunction>>
-  : RouteHandlerIncompatible<TRoute, TCodecs, TErrorBody>;
+  : RouteHandlerRefusal<TRoute, TCodecs, TErrorBody>;
 
 export type RouteHandlers<TErrorBody> = {
   readonly routeHandler: <
@@ -63,7 +63,7 @@ export type RouteHandlers<TErrorBody> = {
     route: TRoute,
     run: (args: HandlerArgs<TRoute, TCodecs>) => Promise<HandlerResult<TRoute>>,
     options?: RouteHandlerOptions<TCodecs>,
-  ) => RouteHandlerResult<TRoute, TCodecs, TErrorBody>;
+  ) => RouteHandlerOrError<TRoute, TCodecs, TErrorBody>;
 };
 
 /**

@@ -6,7 +6,7 @@ import type {
   ResponseSchemaIsIncompatibleWithCodec,
 } from '@/codecs/resolve';
 import type { HandlerResponse, RouteResponseIsNotEmpty } from './body';
-import type { HandlerArgs, HandlerResult, RouteCodecsIncompatible } from './handler';
+import type { HandlerArgs, HandlerResult, RouteCodecsRefusal } from './handler';
 import type { EmptyResponse } from './representation';
 
 const report = defineRoute({
@@ -63,8 +63,8 @@ test('codecs are refused only when no produced mime can carry the response', () 
     schemas: { response: z.object({ id: z.string() }) },
   });
 
-  expectTypeOf<RouteCodecsIncompatible<typeof item, []>>().toBeNever();
-  expectTypeOf<RouteCodecsIncompatible<typeof binaryOnly, []>>().toEqualTypeOf<
+  expectTypeOf<RouteCodecsRefusal<typeof item, []>>().toBeNever();
+  expectTypeOf<RouteCodecsRefusal<typeof binaryOnly, []>>().toEqualTypeOf<
     ResponseSchemaIsIncompatibleWithCodec<typeof ContentType.OctetStream>
   >();
 });
@@ -77,7 +77,7 @@ test('codecs are refused when consumes cannot carry the body', () => {
     schemas: { body: z.object({ id: z.string() }) },
   });
 
-  expectTypeOf<RouteCodecsIncompatible<typeof upload, []>>().toEqualTypeOf<
+  expectTypeOf<RouteCodecsRefusal<typeof upload, []>>().toEqualTypeOf<
     BodySchemaIsIncompatibleWithCodec<typeof ContentType.Text>
   >();
 });

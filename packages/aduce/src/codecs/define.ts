@@ -24,7 +24,7 @@ export type CodecBrand = 'aduce:codec/brand';
  * resolved at the wrapper's own call site instead. If `ErrorIfNotLiteral` returns an error, it
  * becomes the function's result, and a real TS error will happen at the first use of the codec.
  */
-type DefinedCodec<TBody, TData extends TBody, TMimeTypes extends readonly MimeMatcher[]> =
+type CodecOrError<TBody, TData extends TBody, TMimeTypes extends readonly MimeMatcher[]> =
   HasWidenedMatcher<TMimeTypes> extends true
     ? MimeMatchersMustBeLiteral
     : Codec<TBody, TData, TMimeTypes>;
@@ -39,4 +39,4 @@ export const defineCodec = <
   const TMimeTypes extends readonly MimeMatcher[],
 >(
   codec: CodecShape<TBody, TData, TMimeTypes>,
-): DefinedCodec<TBody, TData, TMimeTypes> => codec as DefinedCodec<TBody, TData, TMimeTypes>;
+): CodecOrError<TBody, TData, TMimeTypes> => codec as CodecOrError<TBody, TData, TMimeTypes>;

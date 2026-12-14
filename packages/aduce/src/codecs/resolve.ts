@@ -113,7 +113,7 @@ type InstalledCodecs<TCodecs extends readonly AnyCodec[]> = readonly [...Default
 
 // The trailing underscore prefixed parameters exist to resolve a value once rather than repeat
 // the expression.
-type FindCodecByMime<
+type FindCodecForMime<
   TCodecs extends readonly unknown[],
   TMimeType extends string,
   _TReversed extends readonly unknown[] = ReverseTuple<TCodecs>,
@@ -123,7 +123,7 @@ type FindCodecByMime<
 /**
  * The codec a mime resolves against the installed set, or `never` when none does.
  */
-type ResolveCodec<TCodecs extends readonly AnyCodec[], TMimeType extends string> = FindCodecByMime<
+type CodecFor<TCodecs extends readonly AnyCodec[], TMimeType extends string> = FindCodecForMime<
   InstalledCodecs<TCodecs>,
   TMimeType
 >;
@@ -138,13 +138,13 @@ type CodecTypeFor<TCodec, TRole extends CodecRoles> = TRole extends 'serialize'
   ? InferCodecSerialize<TCodec>
   : InferCodecDeserialize<TCodec>;
 
-// Split from `InferCodecResponse` so the widened check short-circuits. A `TResolved` default on
+// Split from `CodecBodyFor` so the widened check short-circuits. A `TResolved` default on
 // that type resolves even when the mime never reaches here, which costs an instantiation per use.
 type ResolvedCodecBody<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
   TRole extends CodecRoles,
-  _TResolved = ResolveCodec<TCodecs, TMimeType>,
+  _TResolved = CodecFor<TCodecs, TMimeType>,
 > = [_TResolved] extends [never]
   ? NoMatchingCodecFoundForMime<TMimeType>
   : CodecTypeFor<_TResolved, TRole>;
@@ -155,7 +155,7 @@ type ResolvedCodecBody<
  * `'serialize'` is what the writing side must send, and `'deserialize'` what the reading side
  * receives.
  */
-export type InferCodecResponse<
+export type CodecBodyFor<
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
   TRole extends CodecRoles,
@@ -175,7 +175,7 @@ export type InferCodecResponse<
  * of the data on the network and its output only exists after validation. The role chooses whether
  * the encode or decode of the codec gets the data on the network.
  */
-export type MimesIncompatibleWithSchema<
+export type MimesMismatchingSchema<
   TSchemaInput,
   TCodecs extends readonly AnyCodec[],
   TMimeTypes extends string,
@@ -195,9 +195,7 @@ export type MimesIncompatibleWithSchema<
         // Returning an error here would fail every payload rather than only the broken ones.
         never
       : TMimeTypes extends string
-        ? [WidenInterfaces<_TInput>] extends [
-            CodecTypeFor<ResolveCodec<TCodecs, TMimeTypes>, TRole>,
-          ]
+        ? [WidenInterfaces<_TInput>] extends [CodecTypeFor<CodecFor<TCodecs, TMimeTypes>, TRole>]
           ? never
           : TMimeTypes
         : never;
@@ -209,7 +207,7 @@ export type InferSchemaBody<
   TInput,
   TCodecs extends readonly AnyCodec[],
   TMimeType extends string,
-  _TResolved = ResolveCodec<TCodecs, TMimeType>,
+  _TResolved = CodecFor<TCodecs, TMimeType>,
 > = [_TResolved] extends [never]
   ? NoMatchingCodecFoundForMime<TMimeType>
   : [WidenInterfaces<TInput>] extends [InferCodecSerialize<_TResolved>]
@@ -230,7 +228,7 @@ export type MimesWithoutCodec<
     // check in `InferResponse` catches that instead.
     IsWidenedMime<TMimeTypes> extends true
     ? never
-    : [ResolveCodec<TCodecs, TMimeTypes>] extends [never]
+    : [CodecFor<TCodecs, TMimeTypes>] extends [never]
       ? TMimeTypes
       : never
   : never;

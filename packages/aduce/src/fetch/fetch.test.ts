@@ -57,9 +57,40 @@ test('validates the response against its schema', async () => {
   });
 });
 
-test('refuses a request body that fails its schema without sending it', async () => {
+test('sends the body schema input rather than its output', async () => {
   const customFetchImpl = serve(Response.json(null));
-  const call = fetch('/items', {
+
+  await fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Post,
+    schemas: {
+      body: z.object({ name: z.string() }).transform((value) => ({ ...value, added: true })),
+    },
+    body: { name: 'x' },
+    customFetchImpl,
+  });
+
+  await expect(sentRequest(customFetchImpl).json()).resolves.toEqual({ name: 'x' });
+});
+
+test('leaves a body schema default to the receiving side', async () => {
+  const customFetchImpl = serve(Response.json(null));
+
+  await fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Post,
+    schemas: { body: z.object({ limit: z.number().default(10) }) },
+    body: {},
+    customFetchImpl,
+  });
+
+  await expect(sentRequest(customFetchImpl).json()).resolves.toEqual({});
+});
+
+test('sends a body the schema would reject, leaving the failure to the receiving side', async () => {
+  const customFetchImpl = serve(Response.json(null));
+
+  await fetch('/items', {
     baseUrl,
     method: HttpMethod.Post,
     schemas: { body: z.object({ name: z.string().min(1) }) },
@@ -67,8 +98,7 @@ test('refuses a request body that fails its schema without sending it', async ()
     customFetchImpl,
   });
 
-  await expect(call).rejects.toMatchObject({ kind: AduceErrorKind.Validation });
-  expect(customFetchImpl).not.toHaveBeenCalled();
+  await expect(sentRequest(customFetchImpl).json()).resolves.toEqual({ name: '' });
 });
 
 test('parses a failed response through the error schema', async () => {

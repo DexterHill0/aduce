@@ -9,7 +9,7 @@ import type {
 } from '../codecs/resolve';
 import type { ContentType } from '../http/content-type';
 import type { StandardSchemaV1 } from '../standard-schema';
-import type { InferResponse, MimeBodiesCannotBeShared } from './schemas';
+import type { InferCallBody, InferResponse, MimeBodiesCannotBeShared } from './schemas';
 
 const blobMime = 'application/x-blob';
 const noCodec = 'application/pdf';
@@ -44,6 +44,10 @@ test('several mimes union when read, and refuse to be written as one body', () =
 test('a schema types the body, by its input when written and its output when read', () => {
   expectTypeOf<InferResponse<typeof numeric, 'serialize', [], Json>>().toEqualTypeOf<string>();
   expectTypeOf<InferResponse<typeof numeric, 'deserialize', [], Json>>().toEqualTypeOf<number>();
+});
+
+test('a body schema types the call by its input, as that is what goes on the wire', () => {
+  expectTypeOf<InferCallBody<typeof numeric, [], Json>>().toEqualTypeOf<string>();
 });
 
 test('refuses a schema a produced codec cannot carry', () => {

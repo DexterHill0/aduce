@@ -253,6 +253,9 @@ const toCallOptions = (
     ...(route.passthrough
       ? { passthrough: true }
       : {
+          // Only the schemas this side validates are forwarded, which are the ones describing what
+          // it receives. `body` and `query` describe what the client sends, so they only type the
+          // call. Sending them wouldn't be bad, just unnecessary.
           schemas: {
             response: route.schemas?.response,
             error: route.schemas?.error,

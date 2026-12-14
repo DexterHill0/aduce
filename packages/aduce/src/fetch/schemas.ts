@@ -16,7 +16,9 @@ import type { NoProperties } from '../utils/types';
  * The schemas for all the data in a network request.
  *
  * A schema is validated by whichever side receives what it describes, so each one runs once per
- * request rather than twice on the request and the response.
+ * request rather than twice on the request and the response. Its input is therefore the shape on
+ * the network and its output is what the receiving side reads, which is why a transform applies
+ * only to the reader.
  */
 export type SchemaFields<
   TBodySchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,

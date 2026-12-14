@@ -14,7 +14,6 @@ import {
   decodeErrorResponseBody,
   decodeResponseBody,
   hasResponseBody,
-  validateRequestBody,
 } from './payload';
 import { RELATIVE_ORIGIN, toRequestTarget, urlFor } from './url';
 
@@ -151,17 +150,12 @@ export const executeRequest = async <TRes = unknown>(
     headers.set(HttpHeader.Accept, produces.join(', '));
   }
 
-  let body: BodyInit | null;
-
-  if (isBodylessMethod(initializedOptions.method)) {
-    body = null;
-  } else {
-    const validatedBody = passthrough
-      ? initializedOptions.body
-      : await validateRequestBody(initializedOptions.body, initializedOptions.schemas?.body);
-
-    body = await buildRequestBody(validatedBody, headers, codecs, consumes, passthrough);
-  }
+  // The `body` schema is not run here. It describes the shape on the network, which is its input,
+  // so the value is sent as-is and only the receiving side validates it. This is the same behaviour
+  // for all of the schemas.
+  const body = isBodylessMethod(initializedOptions.method)
+    ? null
+    : await buildRequestBody(initializedOptions.body, headers, codecs, consumes, passthrough);
 
   let url: URL;
 

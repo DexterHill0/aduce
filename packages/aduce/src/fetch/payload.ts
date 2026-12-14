@@ -6,7 +6,6 @@ import { HttpHeader } from '../http/headers';
 import { HttpMethod, type HttpMethods } from '../http/method';
 import { isBodylessStatus } from '../http/status';
 import type { RequestContext } from '../plugins/context';
-import type { StandardSchemaV1 } from '../standard-schema';
 import { AduceError, AduceErrorKind, toPluginError } from './errors';
 
 const serializeWith = async (
@@ -21,27 +20,6 @@ const serializeWith = async (
 
 export const hasResponseBody = (response: Response, method: HttpMethods): boolean =>
   method !== HttpMethod.Head && !isBodylessStatus(response.status);
-
-export const validateRequestBody = async (
-  body: unknown,
-  schema: StandardSchemaV1 | undefined,
-): Promise<unknown> => {
-  if (!schema) {
-    return body;
-  }
-
-  const result = await schema['~standard'].validate(body);
-
-  if (result.issues) {
-    throw new AduceError('Request body validation failed.', {
-      kind: AduceErrorKind.Validation,
-      issues: result.issues,
-      details: body,
-    });
-  }
-
-  return result.value;
-};
 
 export const buildRequestBody = async (
   body: unknown,

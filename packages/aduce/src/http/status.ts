@@ -83,3 +83,9 @@ export type BodylessStatuses = (typeof BODYLESS_STATUS)[keyof typeof BODYLESS_ST
 
 export const isBodylessStatus = (status: number): status is BodylessStatuses =>
   Object.values(BODYLESS_STATUS).some((bodyless) => bodyless === status);
+
+/**
+ * Only a 4xx or 5xx error is counted as a real error. A 3xx is not as it is a possible
+ * response a user _intented_ to see, such as a redirect.
+ */
+export const isErrorStatus = (status: number): boolean => status >= HttpStatus.BadRequest;

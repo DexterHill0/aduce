@@ -2,6 +2,7 @@ import type { AnyCodec } from '../codecs/types';
 import { DEFAULT_PRODUCES } from '../http/content-type';
 import { dropHeaders, HttpHeader, mergeHeaders } from '../http/headers';
 import { isBodylessMethod } from '../http/method';
+import { isErrorStatus } from '../http/status';
 import type { RequestContext } from '../plugins/context';
 import { type InitializedHooks, initializePlugins } from '../plugins/registry';
 import type { StandardSchemaV1 } from '../standard-schema';
@@ -109,13 +110,20 @@ const handleErrorResponse = async (
   hooks: InitializedHooks,
   codecs: readonly AnyCodec[],
 ): Promise<never> => {
-  const decodedBody = await decodeErrorResponseBody(response, context, codecs);
+  const expectsErrorBody =
+    isErrorStatus(response.status) && hasResponseBody(response, context.method);
+
+  const decodedBody = expectsErrorBody
+    ? await decodeErrorResponseBody(response, context, codecs)
+    : undefined;
+
   const error = await normalizeError({
     kind: AduceErrorKind.Http,
     request: context,
     response,
     decodedBody,
-    errorSchema: context.passthrough !== true ? context.schemas?.error : undefined,
+    errorSchema:
+      expectsErrorBody && context.passthrough !== true ? context.schemas?.error : undefined,
   });
 
   await runErrorHooks(hooks.onError, { response, request: context, error });

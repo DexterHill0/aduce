@@ -18,6 +18,10 @@ const serializeWith = async (
   return serialize(body, context);
 };
 
+/**
+ * `true` if this type of request is able to carry a body. I.E. not a 204 or 205
+ * status, or a HEAD request.
+ */
 export const hasResponseBody = (response: Response, method: HttpMethods): boolean =>
   method !== HttpMethod.Head && !isBodylessStatus(response.status);
 

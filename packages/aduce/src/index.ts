@@ -88,6 +88,7 @@ export {
   BODYLESS_STATUS,
   HttpStatus,
   isBodylessStatus,
+  isErrorStatus,
   StatusText as STATUS_TEXT,
 } from './http/status';
 export type {

@@ -132,6 +132,51 @@ test('reports an error body the error schema rejects as a validation failure', a
   });
 });
 
+test('leaves a 3xx out of the error schema, as it describes no failure', async () => {
+  const call = fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    // An error schema has to be present for `issues` to show it was never applied.
+    schemas: { error: z.object({ code: z.string() }) },
+    customFetchImpl: serve(
+      new Response(null, {
+        status: HttpStatus.NotModified,
+        // A 304 will copy the headers of the 200 it's replacing so a content type is echoed even if
+        // the response carries no body.
+        headers: { [HttpHeader.ContentType]: ContentType.Json },
+      }),
+    ),
+  });
+
+  await expect(call).rejects.toMatchObject({
+    kind: AduceErrorKind.Http,
+    status: HttpStatus.NotModified,
+    details: undefined,
+    issues: undefined,
+  });
+});
+
+test('leaves a failure that can carry no body out of the error schema', async () => {
+  const call = fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Head,
+    schemas: { error: z.object({ code: z.string() }) },
+    customFetchImpl: serve(
+      new Response(null, {
+        status: HttpStatus.NotFound,
+        headers: { [HttpHeader.ContentType]: ContentType.Json },
+      }),
+    ),
+  });
+
+  await expect(call).rejects.toMatchObject({
+    kind: AduceErrorKind.Http,
+    status: HttpStatus.NotFound,
+    details: undefined,
+    issues: undefined,
+  });
+});
+
 test('hands the error back with `throw: false`', async () => {
   const result = await fetch('/items', {
     baseUrl,

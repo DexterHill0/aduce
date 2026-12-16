@@ -1,17 +1,10 @@
-import {
-  AduceError,
-  createClient,
-  defineRoute,
-  type FetchEsque,
-  HttpMethod,
-  HttpStatus,
-} from '@aduce/aduce';
+import { createClient, defineRoute, type FetchEsque, HttpMethod, HttpStatus } from '@aduce/aduce';
 import { MutationObserver, QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 
 import { routeKey } from './keys';
 import { createRouteMutationOptions } from './mutation';
-import { createRouteQueryOptions, createRouteSafeQueryOptions } from './query';
+import { createRouteQueryOptions } from './query';
 
 const getItem = defineRoute({ method: HttpMethod.Get, path: '/items/:id' });
 const createItem = defineRoute({ method: HttpMethod.Post, path: '/items' });
@@ -44,14 +37,12 @@ test('a query calls the route with its options and the query signal', async () =
   expect(customFetchImpl.mock.lastCall?.[1]?.signal).toBeInstanceOf(AbortSignal);
 });
 
-test('a safe query resolves a failure instead of rejecting', async () => {
+test('a query rejects a failure status, so react-query reports it as an error', async () => {
   const { client } = clientFor(new Response(null, { status: HttpStatus.NotFound }));
 
   await expect(
-    new QueryClient().fetchQuery(
-      createRouteSafeQueryOptions(client.getItem, { params: { id: '1' } }),
-    ),
-  ).resolves.toMatchObject({ data: null, error: expect.any(AduceError) });
+    new QueryClient().fetchQuery(createRouteQueryOptions(client.getItem, { params: { id: '1' } })),
+  ).rejects.toMatchObject({ status: HttpStatus.NotFound });
 });
 
 test('a mutation calls the route with its variables', async () => {

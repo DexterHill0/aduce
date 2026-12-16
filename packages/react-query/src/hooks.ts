@@ -4,16 +4,8 @@ import type { AnyRouteMethod, ErrorOf, OptionsOf, RouteOf } from './client';
 import type { CacheableRoute } from './errors';
 import type { RouteMutationOverrides } from './mutation';
 import { createRouteMutationOptions } from './mutation';
-import type {
-  RouteQueryOverrides,
-  RouteSafeQueryOverrides,
-  RouteSuspenseQueryOverrides,
-} from './query';
-import {
-  createRouteQueryOptions,
-  createRouteSafeQueryOptions,
-  createRouteSuspenseQueryOptions,
-} from './query';
+import type { RouteQueryOverrides, RouteSuspenseQueryOverrides } from './query';
+import { createRouteQueryOptions, createRouteSuspenseQueryOptions } from './query';
 
 export const useRouteQuery = <const TMethod extends AnyRouteMethod, TError = ErrorOf<TMethod>>(
   method: TMethod & CacheableRoute<RouteOf<TMethod>>,
@@ -29,12 +21,6 @@ export const useRouteSuspenseQuery = <
   options: OptionsOf<TMethod>,
   overrides?: RouteSuspenseQueryOverrides<TMethod, TError>,
 ) => useSuspenseQuery(createRouteSuspenseQueryOptions<TMethod, TError>(method, options, overrides));
-
-export const useRouteQuerySafe = <const TMethod extends AnyRouteMethod>(
-  method: TMethod & CacheableRoute<RouteOf<TMethod>>,
-  options: OptionsOf<TMethod>,
-  overrides?: RouteSafeQueryOverrides<TMethod>,
-) => useQuery(createRouteSafeQueryOptions<TMethod>(method, options, overrides));
 
 export const useRouteMutation = <const TMethod extends AnyRouteMethod, TError = ErrorOf<TMethod>>(
   method: TMethod,

@@ -1,4 +1,3 @@
-import type { CaptureEnvelope, RouteErrorDetails } from '@aduce/aduce';
 import type { UseQueryOptions, UseSuspenseQueryOptions } from '@tanstack/react-query';
 import { queryOptions } from '@tanstack/react-query';
 
@@ -6,11 +5,6 @@ import type { AnyRouteMethod, DataOf, ErrorOf, OptionsOf, RouteOf } from './clie
 import type { CacheableRoute } from './errors';
 import type { RouteQueryKey } from './keys';
 import { routeKey } from './keys';
-
-export type SafeResultOf<TMethod extends AnyRouteMethod> = CaptureEnvelope<
-  DataOf<TMethod>,
-  RouteErrorDetails<RouteOf<TMethod>>
->;
 
 /**
  * A query's own options, minus the two this package adds from the route.
@@ -26,16 +20,6 @@ export type RouteSuspenseQueryOverrides<
   TMethod extends AnyRouteMethod,
   TError = ErrorOf<TMethod>,
 > = Overrides<UseSuspenseQueryOptions<DataOf<TMethod>, TError, DataOf<TMethod>, RouteQueryKey>>;
-
-export type RouteSafeQueryOverrides<TMethod extends AnyRouteMethod> = Overrides<
-  UseQueryOptions<
-    SafeResultOf<TMethod>,
-    // `never` for the error, as a captured call returns with the failure in `data` instead.
-    never,
-    SafeResultOf<TMethod>,
-    RouteQueryKey
-  >
->;
 
 const callWith = <TMethod extends AnyRouteMethod>(
   method: TMethod,
@@ -71,19 +55,3 @@ export const createRouteSuspenseQueryOptions = <
     options,
     overrides as RouteQueryOverrides<TMethod, TError>,
   );
-
-export const createRouteSafeQueryOptions = <const TMethod extends AnyRouteMethod>(
-  method: TMethod & CacheableRoute<RouteOf<TMethod>>,
-  options: OptionsOf<TMethod>,
-  overrides?: RouteSafeQueryOverrides<TMethod>,
-) =>
-  queryOptions<SafeResultOf<TMethod>, never, SafeResultOf<TMethod>, RouteQueryKey>({
-    ...overrides,
-    queryKey: routeKey(method.route, options),
-    // `capture` selects an overload that resolves to the capture envelope rather than the
-    // request envelope, which `AnyRouteMethod`'s single erased signature cannot say.
-    queryFn: ({ signal }) =>
-      callWith(method as TMethod, options, { signal, capture: true }) as unknown as Promise<
-        SafeResultOf<TMethod>
-      >,
-  });

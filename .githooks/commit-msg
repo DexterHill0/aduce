@@ -6,7 +6,7 @@ msg="$(head -n1 "$msg_file")"
 
 git_dir="$(git rev-parse --git-dir)"
 
-# skip validation for merge commits
+# Skip validation for merge commits
 if [[ -f "$git_dir/MERGE_HEAD" ]]; then
   exit 0
 fi
@@ -14,7 +14,7 @@ fi
 types='fix|feat|refactor|chore'
 scopes='project|docs|server|codecs|plugins|fetch|react-query'
 
-pattern='^($types)!?\(($scopes)(\|($scopes))*\): .+$'
+pattern="^($types)!?\\(($scopes)(\\|($scopes))*\\): .+$"
 
 if [[ ! "$msg" =~ $pattern ]]; then
   echo "Invalid commit message:"

@@ -98,6 +98,7 @@ export type {
 } from './plugins/context';
 export type { DefinePluginOptions } from './plugins/define';
 export { definePlugin } from './plugins/define';
+export { createRequestId, generateRequestId } from './plugins/requestId';
 export type {
   FetchHooks,
   FetchPlugin,

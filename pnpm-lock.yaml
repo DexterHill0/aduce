@@ -37,14 +37,13 @@ importers:
         version: link:../aduce
 
   packages/logger-pino:
-    dependencies:
-      pino:
-        specifier: ^10.4.0
-        version: 10.4.0
     devDependencies:
       '@aduce/aduce':
         specifier: link:../aduce
         version: link:../aduce
+      pino:
+        specifier: ^10.4.0
+        version: 10.4.0
 
   packages/plugins:
     devDependencies:

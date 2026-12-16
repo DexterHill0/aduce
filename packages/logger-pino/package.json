@@ -28,12 +28,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
-    "@aduce/aduce": "^0.1.0"
+    "@aduce/aduce": "^0.1.0",
+    "pino": "^10.0.0"
   },
   "devDependencies": {
-    "@aduce/aduce": "link:../aduce"
-  },
-  "dependencies": {
+    "@aduce/aduce": "link:../aduce",
     "pino": "^10.4.0"
   }
 }

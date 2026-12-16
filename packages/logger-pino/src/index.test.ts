@@ -68,14 +68,15 @@ test('logs a request and its response under the id on the call, redacting secret
   ]);
 });
 
-test('reports a missing request id rather than minting one', async () => {
+test('leaves the id off a call that carries none, rather than minting or standing one in', async () => {
   const { lines, sent } = await logged(
     { requestIdHeader: HttpHeader.RequestId },
     Response.json({}),
   );
 
   expect(sent?.headers.get(HttpHeader.RequestId)).toBeNull();
-  expect(lines).toMatchObject([{ requestId: 'missing' }, { requestId: 'missing' }]);
+  expect(lines).toHaveLength(2);
+  expect(lines.every((line) => !('requestId' in line))).toBe(true);
 });
 
 test('logs a failed call as an error', async () => {

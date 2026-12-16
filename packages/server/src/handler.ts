@@ -17,7 +17,7 @@ import type {
   SchemaRoute,
   StandardSchemaV1,
 } from '@aduce/aduce';
-import { defaultQuerySerializer, HttpHeader, mergeHeaders } from '@aduce/aduce';
+import { defaultQuerySerializer, generateRequestId, HttpHeader, mergeHeaders } from '@aduce/aduce';
 import type {
   BodySchemaIsIncompatibleWithCodec,
   MimesMismatchingSchema,
@@ -280,7 +280,7 @@ type ErasedHandler = (args: Record<string, unknown>) => Promise<unknown>;
  * A caller's own id is kept, so one id covers every stage of a request.
  */
 const requestIdOf = (request: Request): string =>
-  request.headers.get(HttpHeader.RequestId) ?? globalThis.crypto.randomUUID();
+  request.headers.get(HttpHeader.RequestId) ?? generateRequestId();
 
 type ResolvedConfig = {
   readonly toErrorResponse: ToErrorResponse<unknown>;

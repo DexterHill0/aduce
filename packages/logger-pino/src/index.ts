@@ -20,7 +20,9 @@ export type PinoLoggerOptions = {
    */
   readonly enabled?: boolean | (() => boolean | Promise<boolean>);
   /**
-   * The request header every line's `requestId` is read from, `x-request-id` by default.
+   * The request header every line's `requestId` is read from, `x-request-id` by default. A call
+   * without the header leaves the field off the line. It should be consistent with whatever
+   * `createRequestId` and `forwardRequestId` write, which also default to `x-request-id`.
    */
   readonly requestIdHeader?: string;
   /**
@@ -122,15 +124,6 @@ const getErrorFields = (context: ErrorContext): Record<string, unknown> => ({
   },
 });
 
-/**
- * Stands in for an id that is not on the call. A fresh one would group that call's own lines and
- * match nothing else, which reads like a working id and is not one.
- */
-const MISSING_REQUEST_ID = 'missing';
-
-const requestIdFor = (context: RequestContext, headerName: string): string =>
-  context.headers.get(headerName) ?? MISSING_REQUEST_ID;
-
 const getRequestFields = (
   context: RequestContext,
   showHeaders: boolean,
@@ -199,6 +192,11 @@ const getErrorLogFields = (
 
 /**
  * Logs structured request lifecycle events through a Pino logger.
+ *
+ * It can run in both environments (browser and node), as it only reads the call and writes through
+ * the logger it is given. The logger itself controls which side is allowed. For example, installing
+ * a transport into the logger means it can only run on node, or using the `browser` options means
+ * it only runs in the context of a browser.
  */
 export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
   const timings = new WeakMap<object, RequestLogState>();
@@ -227,8 +225,12 @@ export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
           return;
         }
 
-        const requestId = requestIdFor(context, requestIdHeader);
-        const logger = options.logger.child({ requestId });
+        const requestId = context.headers.get(requestIdHeader);
+        // A call with no id leaves the field off rather than standing something in for it. One
+        // sentinel would group every such call's lines together, under a key that looks like an
+        // id and matches nothing, and a fresh one would group each call's own lines and match
+        // nothing either.
+        const logger = requestId === null ? options.logger : options.logger.child({ requestId });
 
         timings.set(context.locals, { logger, startTime: globalThis.performance.now() });
         logger.info(

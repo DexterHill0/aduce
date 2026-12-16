@@ -2,7 +2,7 @@ import { type AduceError, createClient, defineRoute, HttpMethod } from '@aduce/a
 import { expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
 
-import type { ErrorOf, ResultOf } from './client';
+import type { DataOf, ErrorOf } from './client';
 import { createRouteQueryOptions } from './query';
 
 const client = createClient(
@@ -18,7 +18,7 @@ const client = createClient(
 );
 
 test('a route method gives a query its data and error types', () => {
-  expectTypeOf<ResultOf<typeof client.getItem>>().toEqualTypeOf<{ id: string }>();
+  expectTypeOf<DataOf<typeof client.getItem>>().toEqualTypeOf<{ id: string }>();
   expectTypeOf<ErrorOf<typeof client.getItem>>().toEqualTypeOf<AduceError<{ code: string }>>();
 });
 

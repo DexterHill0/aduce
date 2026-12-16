@@ -1,5 +1,5 @@
 import type { AnyCodec } from '../codecs/types';
-import type { ThrowFalseResult } from '../fetch/execute';
+import type { RequestEnvelope, ThrowFalseResult } from '../fetch/execute';
 import { resolveCall } from '../fetch/execute';
 import type { HeadersFor } from '../fetch/negotiation';
 import type { FetchEsque, RequestInitOptions, RequestOptions } from '../fetch/options';
@@ -189,7 +189,7 @@ export type RouteMethod<
     options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> & {
       readonly throw?: true;
     },
-  ): Promise<ClientResult<TRoute, TCodecs>>;
+  ): Promise<RequestEnvelope<ClientResult<TRoute, TCodecs>>>;
 } & {
   /**
    * The definition this method was bound to, so a caller holding only the method can still read

@@ -1,4 +1,4 @@
-export type { AnyRouteMethod, ErrorOf, OptionsOf, ResultOf, RouteOf } from './client';
+export type { AnyRouteMethod, DataOf, ErrorOf, OptionsOf, RouteOf } from './client';
 export type { CacheableRoute, PassthroughRouteCannotBeCached } from './errors';
 export {
   useRouteMutation,

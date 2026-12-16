@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { defineCodec } from '../codecs/define';
 import type { MimeMatchersMustBeLiteral } from '../codecs/mime';
-import type { ThrowFalseResult } from '../fetch/execute';
+import type { RequestEnvelope, ThrowFalseResult } from '../fetch/execute';
 import { ContentType } from '../http/content-type';
 import { HttpMethod } from '../http/method';
 import type { InferPathParamRecord } from '../serializers/types';
@@ -36,7 +36,9 @@ test('path params drop an extension and take a catch-all as an array', () => {
 });
 
 test('a route call requires its params and resolves its schema output', () => {
-  expectTypeOf(client.getItem({ params: { id: '1' } })).resolves.toEqualTypeOf<{ id: string }>();
+  expectTypeOf(client.getItem({ params: { id: '1' } })).resolves.toEqualTypeOf<
+    RequestEnvelope<{ id: string }>
+  >();
   expectTypeOf(client.getItem({ params: { id: '1' }, throw: false })).resolves.toEqualTypeOf<
     ThrowFalseResult<{ id: string }, { code: string }>
   >();

@@ -191,8 +191,9 @@ export type CallResult<
   TMimeTypes extends string,
   TRole extends CodecRoles = 'deserialize',
 > = TPassthrough extends true
-  ? // A passthrough call returns the response itself, as nothing gets decoded for it to return.
-    Response
+  ? // A passthrough body is never read, so it stays the stream that `passthroughCodec` returns.
+    // The envelope carries the response alongside it for the status and headers.
+    Response['body']
   : InferResponse<TResponseSchema, TRole, TCodecs, TMimeTypes>;
 
 export type BodyType<TMethod extends HttpMethods, TBody> =

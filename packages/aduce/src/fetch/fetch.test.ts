@@ -27,7 +27,7 @@ const sentRequest = (customFetchImpl: ReturnType<typeof serve>) => {
 test('encodes the body, sets the negotiated headers and decodes the response', async () => {
   const customFetchImpl = serve(Response.json({ id: '1' }));
 
-  const data = await fetch('/items/:id', {
+  const { data } = await fetch('/items/:id', {
     baseUrl,
     method: HttpMethod.Post,
     params: { id: '1' },
@@ -204,13 +204,13 @@ test('refuses a response in a mime type the call did not ask for', async () => {
 });
 
 test('resolves a bodyless status without decoding', async () => {
-  const call = fetch('/items', {
+  const { data } = await fetch('/items', {
     baseUrl,
     method: HttpMethod.Delete,
     customFetchImpl: serve(new Response(null, { status: HttpStatus.NoContent })),
   });
 
-  await expect(call).resolves.toBeUndefined();
+  expect(data).toBeUndefined();
 });
 
 test.for([
@@ -291,9 +291,16 @@ test('passes the response through untouched, whatever its status', async () => {
   const response = new Response('upstream failure', { status: HttpStatus.InternalServerError });
   const customFetchImpl = serve(response);
 
-  await expect(
-    fetch('/items', { baseUrl, method: HttpMethod.Get, passthrough: true, customFetchImpl }),
-  ).resolves.toBe(response);
+  const envelope = await fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    passthrough: true,
+    customFetchImpl,
+  });
+
+  expect(envelope.response).toBe(response);
+  // The body is handed over unread, so the stream is still the response's own.
+  expect(envelope.data).toBe(response.body);
   expect(sentRequest(customFetchImpl).headers.has(HttpHeader.Accept)).toBe(false);
 });
 
@@ -306,12 +313,13 @@ test('refuses a relative URL outside a browser without sending it', async () => 
   expect(customFetchImpl).not.toHaveBeenCalled();
 });
 
-test('`raw` resolves the decoded data alongside the response', async () => {
-  const envelope = await fetch.raw('/items', {
+test('resolves the decoded data alongside the response and the request', async () => {
+  const envelope = await fetch('/items', {
     baseUrl,
     method: HttpMethod.Get,
     customFetchImpl: serve(Response.json([1])),
   });
 
   expect(envelope).toMatchObject({ data: [1], response: { status: HttpStatus.Ok } });
+  expect(envelope.request.method).toBe(HttpMethod.Get);
 });

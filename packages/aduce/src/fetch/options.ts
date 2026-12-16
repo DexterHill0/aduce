@@ -44,7 +44,7 @@ type NonPassthroughOptions<
    */
   readonly schemas?: SchemasFor<TMethod, TBodySchema, TResponseSchema, TQuerySchema, TErrorSchema>;
   /**
-   * Defaults to true (throw an AduceError on failure). `.raw()` ignores this and always throws.
+   * Defaults to true (throw an AduceError on failure).
    *
    * Setting `passthrough` invalidates this option, as a passthrough route will never throw.
    */
@@ -98,9 +98,8 @@ export type RequestOptions<
   } & (TPassthrough extends true
     ? {
         /**
-         * Passes through both bodies without reading them, for a request that simply sits in the
-         * middle but doesn't need to read the body. A streamable Response is returned and no schema
-         * is needed.
+         * Passes through both bodies without reading. The envelope's `data` is the unread body
+         * stream.
          *
          * The status is relayed too, so an error status resolves rather than throwing. Only a
          * network failure throws, as then there is no response to pass on.

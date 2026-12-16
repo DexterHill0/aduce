@@ -33,7 +33,7 @@ test('lets each stage of a plugin replace what it receives', async () => {
     },
   });
 
-  const data = await fetch('/items', {
+  const { data } = await fetch('/items', {
     baseUrl,
     method: HttpMethod.Get,
     plugins: [plugin],

@@ -63,7 +63,7 @@ test('aborts a call whose response head is late', async () => {
 });
 
 test('lets a slow body finish once the head has arrived', async () => {
-  await expect(call(slowBody(60))).resolves.toEqual({ ok: true });
+  await expect(call(slowBody(60))).resolves.toMatchObject({ data: { ok: true } });
 });
 
 test('aborts a slow body when the deadline covers the whole call', async () => {

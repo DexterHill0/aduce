@@ -28,8 +28,9 @@ export type RequestEnvelope<TRes = unknown> = {
  * What a call resolves to when `throw` is false.
  */
 export type ThrowFalseResult<TRes, TError = unknown> =
-  | { data: TRes; error: null }
-  | { data: null; error: AduceError<TError> };
+  // `error` is the discriminant here, so `data === null` will not narrow `error`, but
+  // `error === null` will narrow `data`.
+  { data: TRes; error: null } | { data: null; error: AduceError<TError> };
 
 /**
  * Adds the current pages origin to a relative URL that has the placeholder absolute origin.
@@ -215,19 +216,13 @@ export const executeRequest = async <TRes = unknown>(
 /**
  * Runs a request end-to-end.
  *
- * A passthrough call gets a plain the `Response`, a `throw: false` call gets the error in hand
- * rather than thrown, and anything else gets the codec-decoded data.
+ * Every call returns a `{@link RequestEnvelope}`, so the response and the request context are
+ * included. A `throw: false` call gets the error in the evelope too, rather than being thrown.
  *
  * Both a one-off `fetch` and a client route call this function.
  */
 export const resolveCall = async (path: string, options: RequestOptions): Promise<unknown> => {
-  if (options.passthrough === true) {
-    const envelope = await executeRequest(path, options);
-
-    return envelope.response;
-  }
-
-  if (options.throw === false) {
+  if (options.passthrough !== true && options.throw === false) {
     try {
       const envelope = await executeRequest(path, options);
 
@@ -241,7 +236,5 @@ export const resolveCall = async (path: string, options: RequestOptions): Promis
     }
   }
 
-  const envelope = await executeRequest(path, options);
-
-  return envelope.data;
+  return executeRequest(path, options);
 };

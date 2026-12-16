@@ -44,10 +44,7 @@ export type {
   ThrowFalseResult,
 } from './fetch/execute';
 
-export type {
-  FetchFunction,
-  RawFetchFunction,
-} from './fetch/fetch';
+export type { FetchFunction } from './fetch/fetch';
 export { fetch } from './fetch/fetch';
 export type {
   CustomHeaders,

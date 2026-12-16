@@ -45,7 +45,7 @@ test('calls a route with the shared config and its own negotiation', async () =>
     new Response(null, { status: HttpStatus.NoContent }),
   );
 
-  await expect(client.create({ body: 'hello' })).resolves.toBeUndefined();
+  await expect(client.create({ body: 'hello' })).resolves.toMatchObject({ data: undefined });
 
   const request = new Request(...(customFetchImpl.mock.lastCall ?? ['']));
 
@@ -58,10 +58,10 @@ test('calls a route with the shared config and its own negotiation', async () =>
 test('decodes a route by its own `produces` and schema', async () => {
   const csv = new Response('a,b', { headers: { [HttpHeader.ContentType]: ContentType.Csv } });
 
-  await expect(clientFor(csv).client.list({})).resolves.toBe('a,b');
+  await expect(clientFor(csv).client.list({})).resolves.toMatchObject({ data: 'a,b' });
   await expect(
     clientFor(Response.json({ id: '1' })).client.getItem({ params: { id: '1' } }),
-  ).resolves.toEqual({ id: '1' });
+  ).resolves.toMatchObject({ data: { id: '1' } });
 });
 
 test('resolves a route URL without calling it', () => {

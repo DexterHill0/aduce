@@ -66,7 +66,7 @@ test('a client reads the representation a handler names', async () => {
     ),
   );
 
-  await expect(client.report({})).resolves.toBe('a,b');
+  await expect(client.report({})).resolves.toMatchObject({ data: 'a,b' });
 });
 
 test('a client reads an empty response as undefined', async () => {
@@ -74,7 +74,7 @@ test('a client reads an empty response as undefined', async () => {
     createRequestHandler(routes.remove, async ({ response }) => response.empty(), options),
   );
 
-  await expect(client.remove({})).resolves.toBeUndefined();
+  await expect(client.remove({})).resolves.toMatchObject({ data: undefined });
 });
 
 test('a handler applies the body transform the client left alone', async () => {
@@ -98,7 +98,7 @@ test('a handler applies the body transform the client left alone', async () => {
 
   const client = createClient({ baseUrl: 'https://api.test', customFetchImpl }, routes);
 
-  await expect(client.dated({ body: { when } })).resolves.toEqual({ year: 2026 });
+  await expect(client.dated({ body: { when } })).resolves.toMatchObject({ data: { year: 2026 } });
   expect(wireBody).toEqual({ when });
 });
 
@@ -111,7 +111,7 @@ test('a body transform that changes the shape reaches the handler intact', async
     ),
   );
 
-  await expect(client.wrapped({ body: 'x' })).resolves.toEqual({ wrapped: 'x' });
+  await expect(client.wrapped({ body: 'x' })).resolves.toMatchObject({ data: { wrapped: 'x' } });
 });
 
 test('a handler refuses a body its schema rejects', async () => {

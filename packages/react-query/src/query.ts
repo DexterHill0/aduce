@@ -2,13 +2,13 @@ import type { RouteErrorDetails, ThrowFalseResult } from '@aduce/aduce';
 import type { UseQueryOptions, UseSuspenseQueryOptions } from '@tanstack/react-query';
 import { queryOptions } from '@tanstack/react-query';
 
-import type { AnyRouteMethod, ErrorOf, OptionsOf, ResultOf, RouteOf } from './client';
+import type { AnyRouteMethod, DataOf, ErrorOf, OptionsOf, RouteOf } from './client';
 import type { CacheableRoute } from './errors';
 import type { RouteQueryKey } from './keys';
 import { routeKey } from './keys';
 
 export type SafeResultOf<TMethod extends AnyRouteMethod> = ThrowFalseResult<
-  ResultOf<TMethod>,
+  DataOf<TMethod>,
   RouteErrorDetails<RouteOf<TMethod>>
 >;
 
@@ -20,12 +20,12 @@ type Overrides<TOptions> = Omit<TOptions, 'queryKey' | 'queryFn'>;
 export type RouteQueryOverrides<
   TMethod extends AnyRouteMethod,
   TError = ErrorOf<TMethod>,
-> = Overrides<UseQueryOptions<ResultOf<TMethod>, TError, ResultOf<TMethod>, RouteQueryKey>>;
+> = Overrides<UseQueryOptions<DataOf<TMethod>, TError, DataOf<TMethod>, RouteQueryKey>>;
 
 export type RouteSuspenseQueryOverrides<
   TMethod extends AnyRouteMethod,
   TError = ErrorOf<TMethod>,
-> = Overrides<UseSuspenseQueryOptions<ResultOf<TMethod>, TError, ResultOf<TMethod>, RouteQueryKey>>;
+> = Overrides<UseSuspenseQueryOptions<DataOf<TMethod>, TError, DataOf<TMethod>, RouteQueryKey>>;
 
 export type RouteSafeQueryOverrides<TMethod extends AnyRouteMethod> = Overrides<
   UseQueryOptions<
@@ -51,11 +51,11 @@ export const createRouteQueryOptions = <
   options: OptionsOf<TMethod>,
   overrides?: RouteQueryOverrides<TMethod, TError>,
 ) =>
-  queryOptions<ResultOf<TMethod>, TError, ResultOf<TMethod>, RouteQueryKey>({
+  queryOptions<DataOf<TMethod>, TError, DataOf<TMethod>, RouteQueryKey>({
     ...overrides,
     queryKey: routeKey(method.route, options),
-    queryFn: ({ signal }) =>
-      callWith(method as TMethod, options, { signal }) as Promise<ResultOf<TMethod>>,
+    queryFn: async ({ signal }) =>
+      (await callWith(method as TMethod, options, { signal })).data as DataOf<TMethod>,
   });
 
 export const createRouteSuspenseQueryOptions = <
@@ -80,8 +80,10 @@ export const createRouteSafeQueryOptions = <const TMethod extends AnyRouteMethod
   queryOptions<SafeResultOf<TMethod>, never, SafeResultOf<TMethod>, RouteQueryKey>({
     ...overrides,
     queryKey: routeKey(method.route, options),
+    // `throw: false` selects an overload that resolves to the error envelope rather than the
+    // request envelope, which `AnyRouteMethod`'s single erased signature cannot say.
     queryFn: ({ signal }) =>
-      callWith(method as TMethod, options, { signal, throw: false }) as Promise<
+      callWith(method as TMethod, options, { signal, throw: false }) as unknown as Promise<
         SafeResultOf<TMethod>
       >,
   });

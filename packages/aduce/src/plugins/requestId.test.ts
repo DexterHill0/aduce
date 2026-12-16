@@ -17,7 +17,7 @@ const sendWith = async (headers?: Record<string, string>) => {
   await fetch('/items', {
     baseUrl,
     method: HttpMethod.Get,
-    plugins: [createRequestId],
+    plugins: [createRequestId({})],
     customFetchImpl,
     ...(headers ? { headers } : {}),
   });
@@ -28,7 +28,7 @@ const sendWith = async (headers?: Record<string, string>) => {
 };
 
 test('puts a fresh id on a call that has none', async () => {
-  expect(await sendWith()).toMatch(/^[0-9a-hjkmnp-tv-z]{6}$/);
+  expect(await sendWith()).toMatch(/^[1-9a-kmo-z]{6}$/);
 });
 
 test("keeps a call's own id", async () => {
@@ -39,5 +39,5 @@ test('generates a different id each time, from the unambiguous alphabet', () => 
   const ids = Array.from({ length: 100 }, generateRequestId);
 
   expect(new Set(ids).size).toBe(ids.length);
-  expect(ids.every((id) => /^[0-9a-hjkmnp-tv-z]{6}$/.test(id))).toBe(true);
+  expect(ids.every((id) => /^[1-9a-kmo-z]{6}$/.test(id))).toBe(true);
 });

@@ -5,7 +5,7 @@ import { definePlugin } from './define';
  * Exactly 32 characters, so a byte masked to five bits picks one exactly.
  * Some similar looking characters have been removedl
  */
-const ID_ALPHABET = '123456789abcdefghjkmoupqrstvwxyz';
+const ID_ALPHABET = '123456789abcdefghjkmopqrstuvwxyz';
 
 const ID_LENGTH = 6;
 

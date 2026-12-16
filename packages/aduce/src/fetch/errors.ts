@@ -14,19 +14,29 @@ export const AduceErrorKind = {
 
 export type AduceErrorKinds = (typeof AduceErrorKind)[keyof typeof AduceErrorKind];
 
-export type AduceErrorOptions<TDetails> = {
-  status?: number;
-  statusText?: string;
+/**
+ * The options required for creating a new `{@link AduceError}`.
+ *
+ * The status, and status text, are is read off the response rather so they can't drift.
+ * `TStatus` is inferred from the response.
+ */
+export type AduceErrorOptions<TDetails, TStatus extends number = number> = {
   kind: AduceErrorKinds;
   details?: TDetails;
   issues?: readonly StandardSchemaV1.Issue[];
-  response?: Response;
+  response?: Response & { readonly status: TStatus };
   request?: RequestContext;
   cause?: unknown;
 };
 
-export class AduceError<TDetails = unknown> extends Error {
-  readonly status: number;
+/**
+ * Anything Aduce rejects a call with. `kind` says what went wrong. `status`, `statusText` and
+ * `response` are only populated when a response arrived.
+ *
+ * `TStatus` narrows `status` to the statuses a caller has specified it can be.
+ */
+export class AduceError<TDetails = unknown, TStatus extends number = number> extends Error {
+  readonly status: TStatus;
   readonly statusText: string;
   readonly kind: AduceErrorKinds;
   readonly details: TDetails | undefined;
@@ -34,12 +44,14 @@ export class AduceError<TDetails = unknown> extends Error {
   readonly response: Response | undefined;
   readonly request: RequestContext | undefined;
 
-  constructor(message: string, options: AduceErrorOptions<TDetails>) {
+  constructor(message: string, options: AduceErrorOptions<TDetails, TStatus>) {
     super(message, options.cause !== undefined ? { cause: options.cause } : undefined);
 
     this.name = 'AduceError';
-    this.status = options.status ?? 0;
-    this.statusText = options.statusText ?? '';
+    // A failure with no response has no status, and `TStatus` is `number` in that case, which the
+    // constructor cannot prove from the options alone.
+    this.status = (options.response?.status ?? 0) as TStatus;
+    this.statusText = options.response?.statusText ?? '';
     this.kind = options.kind;
     this.details = options.details;
     this.issues = options.issues;
@@ -52,8 +64,11 @@ export class AduceError<TDetails = unknown> extends Error {
  * A hook, codec or other extension threw while Aduce was calling it. The kind still describes the
  * failure itself.
  */
-export class PluginError<TDetails = unknown> extends AduceError<TDetails> {
-  constructor(message: string, options: AduceErrorOptions<TDetails>) {
+export class PluginError<TDetails = unknown, TStatus extends number = number> extends AduceError<
+  TDetails,
+  TStatus
+> {
+  constructor(message: string, options: AduceErrorOptions<TDetails, TStatus>) {
     super(message, options);
 
     this.name = 'PluginError';
@@ -125,8 +140,6 @@ const normalizeHttpError = async (cause: HttpErrorCause): Promise<AduceError> =>
   const validated = await errorSchema?.['~standard'].validate(decodedBody);
 
   return new AduceError(response.statusText || `Request failed with status ${response.status}`, {
-    status: response.status,
-    statusText: response.statusText,
     response,
     request,
     ...(validated?.issues
@@ -137,8 +150,6 @@ const normalizeHttpError = async (cause: HttpErrorCause): Promise<AduceError> =>
 
 const normalizeResponseValidationError = (cause: ResponseValidationErrorCause): AduceError => {
   return new AduceError('Response validation failed.', {
-    status: cause.response.status,
-    statusText: cause.response.statusText,
     kind: AduceErrorKind.Validation,
     issues: cause.issues,
     response: cause.response,

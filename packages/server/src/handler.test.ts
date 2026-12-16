@@ -174,7 +174,10 @@ test.for([
   const handler = createRequestHandler(
     bodyless,
     async () => {
-      throw new AduceError('Upstream failed.', { kind: AduceErrorKind.Http, status });
+      throw new AduceError('Upstream failed.', {
+        kind: AduceErrorKind.Http,
+        response: new Response(null, { status }),
+      });
     },
     options,
   );

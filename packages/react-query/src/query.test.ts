@@ -51,7 +51,7 @@ test('a safe query resolves a failure instead of rejecting', async () => {
     new QueryClient().fetchQuery(
       createRouteSafeQueryOptions(client.getItem, { params: { id: '1' } }),
     ),
-  ).resolves.toEqual({ data: null, error: expect.any(AduceError) });
+  ).resolves.toMatchObject({ data: null, error: expect.any(AduceError) });
 });
 
 test('a mutation calls the route with its variables', async () => {

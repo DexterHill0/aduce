@@ -1,6 +1,7 @@
 import type { AnyCodec } from '../codecs/types';
 import type { DefaultContentType } from '../http/content-type';
 import type { HttpMethods } from '../http/method';
+import type { FailureStatuses } from '../http/status';
 import type { FetchPlugin } from '../plugins/types';
 import type { DefaultParamsSerializer } from '../serializers/params';
 import type { DefaultQuerySerializer } from '../serializers/query';
@@ -16,6 +17,18 @@ import type { HeadersFor, NegotiationFor, Produces } from './negotiation';
 import type { BodyType, InferCallBody, SchemasFor } from './schemas';
 
 export type FetchEsque = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
+/**
+ * Which statuses a call returns rather than throwing on, either as a list or `true` for every
+ * failure status.
+ */
+export type CaptureOption =
+  | readonly (
+      | FailureStatuses
+      // `(number & {})` keeps the named statuses in intellisense while allowing arbitrary statuses too
+      | (number & {})
+    )[]
+  | true;
 
 /**
  * The fetch config. Contains everything in `RequestInit`, except the fields Aduce controls.
@@ -44,11 +57,16 @@ type NonPassthroughOptions<
    */
   readonly schemas?: SchemasFor<TMethod, TBodySchema, TResponseSchema, TQuerySchema, TErrorSchema>;
   /**
-   * Defaults to true (throw an AduceError on failure).
+   * The statuses that arrive in the envelope's `error` instead of being thrown. Nothing is
+   * captured by default, so every failure throws.
    *
-   * Setting `passthrough` invalidates this option, as a passthrough route will never throw.
+   * Capture matches on the status a server responeded with, so a network failure, an abort, and a
+   * response that did not match its `response` schema always throw. If these errors need to be
+   * captured, the fetch should be wrapped in a try/catch.
+   *
+   * Setting `passthrough` invalidates this option, as a passthrough relays every status already.
    */
-  readonly throw?: boolean;
+  readonly capture?: CaptureOption;
 };
 
 export type RequestOptions<

@@ -40,8 +40,9 @@ export {
   PluginError,
 } from './fetch/errors';
 export type {
+  CapturedError,
+  CaptureEnvelope,
   RequestEnvelope,
-  ThrowFalseResult,
 } from './fetch/execute';
 
 export type { FetchFunction } from './fetch/fetch';
@@ -51,6 +52,7 @@ export type {
   HeadersFor,
 } from './fetch/negotiation';
 export type {
+  CaptureOption,
   FetchEsque,
   RequestInitOptions,
   RequestOptions,
@@ -80,13 +82,13 @@ export {
   HttpMethod,
   isBodylessMethod,
 } from './http/method';
-export type { HttpStatuses } from './http/status';
+export type { FailureStatuses, HttpStatuses } from './http/status';
 export {
   BODYLESS_STATUS,
   HttpStatus,
   isBodylessStatus,
   isErrorStatus,
-  StatusText as STATUS_TEXT,
+  STATUS_TEXT,
 } from './http/status';
 export type {
   ErrorContext,
@@ -107,7 +109,6 @@ export type {
   ClientConfig,
   ClientOptions,
   ClientResult,
-  ClientSafeResult,
   RouteErrorDetails,
   RouteMethod,
 } from './routes/client';

@@ -177,15 +177,94 @@ test('leaves a failure that can carry no body out of the error schema', async ()
   });
 });
 
-test('hands the error back with `throw: false`', async () => {
+test('hands back every failure status with `capture: true`', async () => {
+  const response = new Response(null, { status: HttpStatus.ServiceUnavailable });
   const result = await fetch('/items', {
     baseUrl,
     method: HttpMethod.Get,
-    throw: false,
+    capture: true,
+    customFetchImpl: serve(response),
+  });
+
+  expect(result.data).toBeNull();
+  expect(result.error).toBeInstanceOf(AduceError);
+  expect(result.error?.status).toBe(HttpStatus.ServiceUnavailable);
+  // The envelope's own context is filled from the error, as no successful envelope was built.
+  expect(result.response).toBe(response);
+  expect(result.request.method).toBe(HttpMethod.Get);
+});
+
+test('hands back a status named in a capture list', async () => {
+  const result = await fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    capture: [HttpStatus.NotFound],
+    schemas: { error: z.object({ code: z.string() }) },
+    customFetchImpl: serve(Response.json({ code: 'missing' }, { status: HttpStatus.NotFound })),
+  });
+
+  expect(result.data).toBeNull();
+  expect(result.error?.details).toEqual({ code: 'missing' });
+});
+
+test('throws a status a capture list leaves out', async () => {
+  const call = fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    capture: [HttpStatus.NotFound],
     customFetchImpl: serve(new Response(null, { status: HttpStatus.ServiceUnavailable })),
   });
 
-  expect(result).toEqual({ data: null, error: expect.any(AduceError) });
+  await expect(call).rejects.toMatchObject({ status: HttpStatus.ServiceUnavailable });
+});
+
+test('resolves the data alongside a null error when a captured call succeeds', async () => {
+  const result = await fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    capture: true,
+    customFetchImpl: serve(Response.json({ id: '1' })),
+  });
+
+  expect(result).toMatchObject({ data: { id: '1' }, error: null });
+});
+
+test('throws a network failure even with `capture: true`', async () => {
+  const call = fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    capture: true,
+    customFetchImpl: () => Promise.reject(new TypeError('Failed to fetch')),
+  });
+
+  // A network failure carries no status, so there is nothing for `capture` to match. `fetch`
+  // throws on one too.
+  await expect(call).rejects.toMatchObject({ kind: AduceErrorKind.Network });
+});
+
+test('throws a response that failed its schema even with `capture: true`', async () => {
+  const call = fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    capture: true,
+    schemas: { response: z.object({ id: z.string() }) },
+    customFetchImpl: serve(Response.json({ id: 1 })),
+  });
+
+  // The status was a 200, so the failure is the call's own, not one the server reported.
+  await expect(call).rejects.toMatchObject({ kind: AduceErrorKind.Validation });
+});
+
+test('captures a 304, which is a failure status without being an error status', async () => {
+  const result = await fetch('/items', {
+    baseUrl,
+    method: HttpMethod.Get,
+    capture: true,
+    customFetchImpl: serve(new Response(null, { status: HttpStatus.NotModified })),
+  });
+
+  expect(result.error?.status).toBe(HttpStatus.NotModified);
+  expect(result.error?.details).toBeUndefined();
 });
 
 test('refuses a response in a mime type the call did not ask for', async () => {

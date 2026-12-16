@@ -4,9 +4,14 @@ import type { DefaultParamsSerializer } from '../serializers/params';
 import type { DefaultQuerySerializer } from '../serializers/query';
 import type { AnyParamsSerializer, AnyQuerySerializer } from '../serializers/types';
 import type { StandardSchemaV1 } from '../standard-schema';
-import { type RequestEnvelope, resolveCall, type ThrowFalseResult } from './execute';
+import {
+  type CapturedStatus,
+  type CaptureEnvelope,
+  type RequestEnvelope,
+  resolveCall,
+} from './execute';
 import type { Produces } from './negotiation';
-import type { RequestOptions } from './options';
+import type { CaptureOption, RequestOptions } from './options';
 import type { CallResult, InferErrorDetails } from './schemas';
 
 // Normal fetch function overload types.
@@ -34,7 +39,7 @@ export type FetchFunction = {
       TUrl
     >,
   ): Promise<RequestEnvelope<CallResult<true, undefined, TCodecs, DefaultContentType>>>;
-  // `passthrough: false` & `throw: false` overload.
+  // `passthrough: false` & `capture` overload.
   <
     TUrl extends string = string,
     const TConsumes extends string = DefaultContentType,
@@ -46,6 +51,7 @@ export type FetchFunction = {
     TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
     TQuerySchema extends StandardSchemaV1 | undefined = undefined,
     TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
+    const TCapture extends CaptureOption = true,
   >(
     path: TUrl,
     options: RequestOptions<
@@ -60,14 +66,15 @@ export type FetchFunction = {
       TParamsSerializer,
       false,
       TUrl
-    > & { throw: false },
+    > & { capture: TCapture },
   ): Promise<
-    ThrowFalseResult<
+    CaptureEnvelope<
       CallResult<false, TResponseSchema, TCodecs, TProduces[number]>,
-      InferErrorDetails<TErrorSchema>
+      InferErrorDetails<TErrorSchema>,
+      CapturedStatus<TCapture>
     >
   >;
-  // `passthrough: false` & `throw: true` overload.
+  // `passthrough: false` & no `capture` overload.
   <
     TUrl extends string = string,
     const TConsumes extends string = DefaultContentType,
@@ -93,7 +100,7 @@ export type FetchFunction = {
       TParamsSerializer,
       false,
       TUrl
-    > & { throw?: true },
+    > & { capture?: undefined },
   ): Promise<RequestEnvelope<CallResult<false, TResponseSchema, TCodecs, TProduces[number]>>>;
 };
 

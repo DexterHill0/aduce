@@ -9,7 +9,7 @@ import type { StandardSchemaV1 } from '../standard-schema';
 import { AduceError, AduceErrorKind, normalizeError, toNetworkError } from './errors';
 import { runErrorHooks, runRequestHooks, runResponseHooks, runSuccessHooks } from './hooks';
 import { FORBIDDEN_REQUEST_HEADERS } from './negotiation';
-import type { RequestOptions } from './options';
+import type { CaptureOption, RequestOptions } from './options';
 import {
   buildRequestBody,
   decodeErrorResponseBody,
@@ -25,12 +25,39 @@ export type RequestEnvelope<TRes = unknown> = {
 };
 
 /**
- * What a call resolves to when `throw` is false.
+ * An `{@link AduceError}` that `capture` handed back rather than threw.
+ *
+ * Capture matches on the status a server responded, so a captured error always has the response
+ * that carried it (`AduceError.response` defaults to `undefined`).
  */
-export type ThrowFalseResult<TRes, TError = unknown> =
-  // `error` is the discriminant here, so `data === null` will not narrow `error`, but
-  // `error === null` will narrow `data`.
-  { data: TRes; error: null } | { data: null; error: AduceError<TError> };
+export type CapturedError<TDetails = unknown, TStatus extends number = number> = AduceError<
+  TDetails,
+  TStatus
+> & {
+  readonly response: Response;
+  readonly request: RequestContext;
+};
+
+/**
+ * What a call with `capture` resolves to.
+ *
+ * `error` is the discriminant, so `error === null` narrows `data`, but `data === null` does not
+ * narrow `error`, since a route's own data may contain null.
+ */
+export type CaptureEnvelope<
+  TRes = unknown,
+  TDetails = unknown,
+  TStatus extends number = number,
+> = Omit<RequestEnvelope, 'data'> &
+  ({ data: TRes; error: null } | { data: null; error: CapturedError<TDetails, TStatus> });
+
+/**
+ * Returns what statuses a capture list can produce.
+ * If `capture` is just `true`, it captures any failure status, so it widens to `number` instead of
+ * specific status literals.
+ */
+export type CapturedStatus<TCapture extends CaptureOption> =
+  TCapture extends readonly (infer TStatus extends number)[] ? TStatus : number;
 
 /**
  * Adds the current pages origin to a relative URL that has the placeholder absolute origin.
@@ -213,28 +240,43 @@ export const executeRequest = async <TRes = unknown>(
   return handleErrorResponse(response, context, initialized.hooks, codecs);
 };
 
+const isCaptured = (error: AduceError, capture: CaptureOption): error is CapturedError => {
+  // Capture selects statuses, so a failure that never got a response has nothing to match and
+  // always throws, I.E. a network failure, a DNS failure, and an abort.
+  if (!error.response) {
+    return false;
+  }
+
+  // If `capture` is `true`, that means every non 2xx status is an error (which is `!response.ok`),
+  // otherwise we check if the captures list contains the status.
+  return capture === true ? !error.response.ok : capture.includes(error.status);
+};
+
 /**
  * Runs a request end-to-end.
  *
  * Every call returns a `{@link RequestEnvelope}`, so the response and the request context are
- * included. A `throw: false` call gets the error in the evelope too, rather than being thrown.
+ * included. A call with `capture` gets a matching error in the envelope too, rather than thrown.
  *
  * Both a one-off `fetch` and a client route call this function.
  */
 export const resolveCall = async (path: string, options: RequestOptions): Promise<unknown> => {
-  if (options.passthrough !== true && options.throw === false) {
-    try {
-      const envelope = await executeRequest(path, options);
+  // A passthrough declares no `capture`, so it has to be narrowed first.
+  const capture = options.passthrough !== true ? options.capture : undefined;
 
-      return { data: envelope.data, error: null };
-    } catch (error) {
-      if (error instanceof AduceError) {
-        return { data: null, error };
-      }
-
-      throw error;
-    }
+  if (capture === undefined) {
+    return executeRequest(path, options);
   }
 
-  return executeRequest(path, options);
+  try {
+    const envelope = await executeRequest(path, options);
+
+    return { ...envelope, error: null };
+  } catch (error) {
+    if (error instanceof AduceError && isCaptured(error, capture)) {
+      return { data: null, error, response: error.response, request: error.request };
+    }
+
+    throw error;
+  }
 };

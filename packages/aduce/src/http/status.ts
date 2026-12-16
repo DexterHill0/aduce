@@ -37,7 +37,7 @@ export const HttpStatus = {
 
 export type HttpStatuses = (typeof HttpStatus)[keyof typeof HttpStatus];
 
-export const StatusText = {
+export const STATUS_TEXT = {
   [HttpStatus.Ok]: 'OK',
   [HttpStatus.Created]: 'Created',
   [HttpStatus.Accepted]: 'Accepted',
@@ -89,3 +89,15 @@ export const isBodylessStatus = (status: number): status is BodylessStatuses =>
  * response a user _intented_ to see, such as a redirect.
  */
 export const isErrorStatus = (status: number): boolean => status >= HttpStatus.BadRequest;
+
+type SuccessStatuses = {
+  [TStatus in HttpStatuses]: `${TStatus}` extends `2${string}` ? TStatus : never;
+}[HttpStatuses];
+
+/**
+ * Every status in `{@link HttpStatus}` that is not a 2xx.
+ *
+ * A 3xx counts, as a 304 answering a conditional request, or an unfollowed redirect, is
+ * a status a caller may want to handle, rather than being thrown.
+ */
+export type FailureStatuses = Exclude<HttpStatuses, SuccessStatuses>;

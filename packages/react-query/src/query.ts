@@ -1,4 +1,4 @@
-import type { RouteErrorDetails, ThrowFalseResult } from '@aduce/aduce';
+import type { CaptureEnvelope, RouteErrorDetails } from '@aduce/aduce';
 import type { UseQueryOptions, UseSuspenseQueryOptions } from '@tanstack/react-query';
 import { queryOptions } from '@tanstack/react-query';
 
@@ -7,7 +7,7 @@ import type { CacheableRoute } from './errors';
 import type { RouteQueryKey } from './keys';
 import { routeKey } from './keys';
 
-export type SafeResultOf<TMethod extends AnyRouteMethod> = ThrowFalseResult<
+export type SafeResultOf<TMethod extends AnyRouteMethod> = CaptureEnvelope<
   DataOf<TMethod>,
   RouteErrorDetails<RouteOf<TMethod>>
 >;
@@ -30,7 +30,7 @@ export type RouteSuspenseQueryOverrides<
 export type RouteSafeQueryOverrides<TMethod extends AnyRouteMethod> = Overrides<
   UseQueryOptions<
     SafeResultOf<TMethod>,
-    // `never` for the error, as a `throw: false` call returns with the failure in `data` instead.
+    // `never` for the error, as a captured call returns with the failure in `data` instead.
     never,
     SafeResultOf<TMethod>,
     RouteQueryKey
@@ -80,10 +80,10 @@ export const createRouteSafeQueryOptions = <const TMethod extends AnyRouteMethod
   queryOptions<SafeResultOf<TMethod>, never, SafeResultOf<TMethod>, RouteQueryKey>({
     ...overrides,
     queryKey: routeKey(method.route, options),
-    // `throw: false` selects an overload that resolves to the error envelope rather than the
+    // `capture` selects an overload that resolves to the capture envelope rather than the
     // request envelope, which `AnyRouteMethod`'s single erased signature cannot say.
     queryFn: ({ signal }) =>
-      callWith(method as TMethod, options, { signal, throw: false }) as unknown as Promise<
+      callWith(method as TMethod, options, { signal, capture: true }) as unknown as Promise<
         SafeResultOf<TMethod>
       >,
   });

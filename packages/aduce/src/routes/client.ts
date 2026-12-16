@@ -1,8 +1,13 @@
 import type { AnyCodec } from '../codecs/types';
-import type { RequestEnvelope, ThrowFalseResult } from '../fetch/execute';
+import type { CapturedStatus, CaptureEnvelope, RequestEnvelope } from '../fetch/execute';
 import { resolveCall } from '../fetch/execute';
 import type { HeadersFor } from '../fetch/negotiation';
-import type { FetchEsque, RequestInitOptions, RequestOptions } from '../fetch/options';
+import type {
+  CaptureOption,
+  FetchEsque,
+  RequestInitOptions,
+  RequestOptions,
+} from '../fetch/options';
 import type { BodyType, CallResult, InferCallBody, InferErrorDetails } from '../fetch/schemas';
 import { toRequestTarget, urlFor } from '../fetch/url';
 import type { FetchPlugin } from '../plugins/types';
@@ -143,18 +148,10 @@ export type RouteErrorDetails<TRoute extends AnyRoute> = TRoute extends Passthro
   : InferErrorDetails<RouteErrorSchema<TRoute>>;
 
 /**
- * See `{@link ThrowFalseResult}`.
- */
-export type ClientSafeResult<
-  TRoute extends AnyRoute,
-  TCodecs extends readonly AnyCodec[] = readonly [],
-> = ThrowFalseResult<ClientResult<TRoute, TCodecs>, RouteErrorDetails<TRoute>>;
-
-/**
  * The erased shape of `CallOptions`.
  */
 type ErasedOptions = {
-  readonly throw?: boolean;
+  readonly capture?: CaptureOption;
   readonly body?: unknown;
   readonly query?: AnyQuery;
   readonly params?: Record<string, string>;
@@ -172,22 +169,28 @@ export type RouteMethod<
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
 > = {
   /**
-   * `throw: false` hands back the error instead of throwing it, so a route's `error` schema shows
-   * up in the result.
+   * `capture` hands back the statuses it contains instead of throwing them, so a route's `error`
+   * schema shows up in the result and `error.status` narrows to what was captured.
    *
    * Declared first because `Parameters` and `ReturnType` resolve to the last overload, which has
    * to be the throwing form as that is the default. `@aduce/react-query` reads both of those to
    * type a hook's options and data, and flipping the order retypes every one of them to the
-   * `throw: false` envelope without erroring here.
+   * capture envelope without erroring here.
    */
-  (
+  <const TCapture extends CaptureOption>(
     options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> & {
-      readonly throw: false;
+      readonly capture: TCapture;
     },
-  ): Promise<ClientSafeResult<TRoute, TCodecs>>;
+  ): Promise<
+    CaptureEnvelope<
+      ClientResult<TRoute, TCodecs>,
+      RouteErrorDetails<TRoute>,
+      CapturedStatus<TCapture>
+    >
+  >;
   (
     options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> & {
-      readonly throw?: true;
+      readonly capture?: undefined;
     },
   ): Promise<RequestEnvelope<ClientResult<TRoute, TCodecs>>>;
 } & {

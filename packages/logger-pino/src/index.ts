@@ -144,6 +144,10 @@ const getRequestFields = (
   ...(showBody ? { body: previewBody(context.body, maxPreviewLength) } : {}),
 });
 
+// Prints time only to two decimal places, as `performance.now()` is microsecond precision.
+const elapsedMs = (startTime: number): number =>
+  Math.round((globalThis.performance.now() - startTime) * 100) / 100;
+
 const getResponseFields = (
   context: SuccessContext,
   durationMs: number,
@@ -253,7 +257,7 @@ export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
 
         const fields = getResponseFields(
           context,
-          globalThis.performance.now() - state.startTime,
+          elapsedMs(state.startTime),
           options.showHeaders?.response ?? false,
           options.showBody?.response ?? false,
           maxPreviewLength,
@@ -278,7 +282,7 @@ export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
         state.logger.error(
           getErrorLogFields(
             context,
-            globalThis.performance.now() - state.startTime,
+            elapsedMs(state.startTime),
             options.showHeaders,
             options.showBody,
             maxPreviewLength,

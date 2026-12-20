@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.2](https://github.com/DexterHill0/aduce/compare/codecs@v0.2.1...codecs@v0.2.2) (2026-12-20)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.3.1
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.3.0 to ^0.3.1
+
 ## [0.2.1](https://github.com/DexterHill0/aduce/compare/codecs@v0.2.0...codecs@v0.2.1) (2026-12-20)
 
 

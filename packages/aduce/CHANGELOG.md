@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/DexterHill0/aduce/compare/aduce@v0.3.0...aduce@v0.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **fetch:** schema codec input issue on self-referential types ([754d9a9](https://github.com/DexterHill0/aduce/commit/754d9a9fc52426f7f53dd41611d2987eabce1bdf))
+
 ## [0.3.0](https://github.com/DexterHill0/aduce/compare/aduce@v0.2.0...aduce@v0.3.0) (2026-12-20)
 
 

@@ -311,6 +311,10 @@ const withRequestIdHeader = (response: Response, requestId: string): Response =>
   }
 };
 
+// Prints time only to two decimal places, as `performance.now()` is microsecond precision.
+const elapsedMs = (startTime: number): number =>
+  Math.round((globalThis.performance.now() - startTime) * 100) / 100;
+
 /**
  * Answers a failure through the error mapper and reports the outcome once.
  */
@@ -335,7 +339,7 @@ const runScoped = async (
     }
   };
 
-  const durationMs = () => globalThis.performance.now() - startTime;
+  const durationMs = () => elapsedMs(globalThis.performance.now() - startTime);
 
   let response: Response;
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.2](https://github.com/DexterHill0/aduce/compare/server@v0.2.1...server@v0.2.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **server:** print duration to two decimal places ([3b1ec40](https://github.com/DexterHill0/aduce/commit/3b1ec40adf682f183e5ff4762d050d5d17fbddd9))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.3.1
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.3.0 to ^0.3.1
+
 ## [0.2.1](https://github.com/DexterHill0/aduce/compare/server@v0.2.0...server@v0.2.1) (2026-12-20)
 
 

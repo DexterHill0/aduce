@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.1](https://github.com/DexterHill0/aduce/compare/logger-pino@v0.3.0...logger-pino@v0.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **logger-pino:** print validation issues in error log ([60e06eb](https://github.com/DexterHill0/aduce/commit/60e06eb6dbb8aa389584087a1cbfc8c1bd04658c))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.3.1
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.3.0 to ^0.3.1
+
 ## [0.3.0](https://github.com/DexterHill0/aduce/compare/logger-pino@v0.2.0...logger-pino@v0.3.0) (2026-12-20)
 
 

@@ -4,6 +4,7 @@ import {
   type FetchPlugin,
   HttpHeader,
   type RequestContext,
+  type StandardSchemaV1,
   type SuccessContext,
 } from '@aduce/aduce';
 import type { Logger } from 'pino';
@@ -115,6 +116,24 @@ const serializeHeaders = (
     ]),
   );
 
+const issueLocation = (path: StandardSchemaV1.Issue['path']): string => {
+  if (!path || path.length === 0) {
+    return '(root)';
+  }
+
+  return path
+    .map((segment) => (typeof segment === 'object' ? String(segment.key) : String(segment)))
+    .join('.');
+};
+
+/**
+ * One `path: message` string per issue, as a validation failure's own message says only that
+ * validation failed. Without these the log line only indicates the call but not the field
+ * that failed it.
+ */
+const serializeIssues = (issues: readonly StandardSchemaV1.Issue[]): string[] =>
+  issues.map((issue) => `${issueLocation(issue.path)}: ${issue.message}`);
+
 const getErrorFields = (context: ErrorContext): Record<string, unknown> => ({
   err: {
     type: context.error.name,
@@ -123,6 +142,7 @@ const getErrorFields = (context: ErrorContext): Record<string, unknown> => ({
     kind: context.error.kind,
     ...(context.error.status > 0 ? { status: context.error.status } : {}),
     ...(context.error.statusText ? { statusText: context.error.statusText } : {}),
+    ...(context.error.issues ? { issues: serializeIssues(context.error.issues) } : {}),
   },
 });
 

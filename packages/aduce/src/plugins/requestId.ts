@@ -47,10 +47,10 @@ export type CreateRequestIdOptions = {
  * id rather than creating one.
  *
  * ```ts
- * createClient({ baseUrl, plugins: [createRequestId] }, routes);
+ * createClient({ baseUrl, plugins: [createRequestId()] }, routes);
  * ```
  */
-export const createRequestId = ({ header = HttpHeader.RequestId }: CreateRequestIdOptions) =>
+export const createRequestId = ({ header = HttpHeader.RequestId }: CreateRequestIdOptions = {}) =>
   definePlugin({
     id: 'aduce:plugin/create-request-id',
     name: 'Create request id',

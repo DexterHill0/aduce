@@ -40,11 +40,14 @@ export type ForwardRequestIdOptions = {
  * List it before any plugin that logs, as `onRequest` hooks run in order and one reading the headers
  * first sees no id on the line it writes.
  *
+ * It only fires inside a `routeHandler`, which is what enters the scope the id lives in. A client
+ * reached from a plain Next handler has no scope to read, so that handler copies the header itself.
+ *
  * ```ts
- * createClient({ baseUrl, plugins: [forwardRequestId, fetchLogger] }, routes);
+ * createClient({ baseUrl, plugins: [forwardRequestId(), fetchLogger] }, routes);
  * ```
  */
-export const forwardRequestId = ({ header = HttpHeader.RequestId }: ForwardRequestIdOptions) =>
+export const forwardRequestId = ({ header = HttpHeader.RequestId }: ForwardRequestIdOptions = {}) =>
   definePlugin({
     id: 'aduce:plugin/server/forward-request-id',
     name: 'Forward request id',

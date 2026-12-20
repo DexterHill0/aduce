@@ -195,9 +195,15 @@ export type MimesMismatchingSchema<
         // Returning an error here would fail every payload rather than only the broken ones.
         never
       : TMimeTypes extends string
-        ? [WidenInterfaces<_TInput>] extends [CodecTypeFor<CodecFor<TCodecs, TMimeTypes>, TRole>]
+        ? // Tried unmapped first, as `WidenInterfaces` walks the whole type and so cannot settle
+          // on a self-referential one.
+          [_TInput] extends [CodecTypeFor<CodecFor<TCodecs, TMimeTypes>, TRole>]
           ? never
-          : TMimeTypes
+          : // Only an `interface` needs widening, as it carries no implicit index signature and so
+            // fails to extend a codec's `Record`.
+            [WidenInterfaces<_TInput>] extends [CodecTypeFor<CodecFor<TCodecs, TMimeTypes>, TRole>]
+            ? never
+            : TMimeTypes
         : never;
 
 /**

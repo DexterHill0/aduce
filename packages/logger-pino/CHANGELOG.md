@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.3.0](https://github.com/DexterHill0/aduce/compare/logger-pino@v0.2.0...logger-pino@v0.3.0) (2026-12-20)
+
+
+### Features
+
+* **fetch|logger-pino:** add labels to request to help identify call location ([b1fb199](https://github.com/DexterHill0/aduce/commit/b1fb199c4541327c90e8abea5e2118d697109df1))
+
+
+### Bug Fixes
+
+* **logger-pino:** print duration to two decimal places ([41628fa](https://github.com/DexterHill0/aduce/commit/41628fa2de80cce4d0eb96042a276e54beec1de9))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.3.0
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.2.0 to ^0.3.0
+
 ## [0.2.0](https://github.com/DexterHill0/aduce/compare/logger-pino@v0.1.0...logger-pino@v0.2.0) (2026-12-16)
 
 

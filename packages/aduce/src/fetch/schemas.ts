@@ -9,7 +9,7 @@ import type {
 import type { AnyCodec } from '../codecs/types';
 import type { HttpMethods, IsBodylessMethod } from '../http/method';
 import type { InferSchema, StandardSchemaV1 } from '../standard-schema';
-import type { CompileError, IsCompileError } from '../utils/compile-error';
+import type { CompileError, IsCompileError, ShownError } from '../utils/compile-error';
 import type { NoProperties } from '../utils/types';
 
 /**
@@ -93,7 +93,7 @@ type SchemaResponseOrError<
   >,
 > = [TMismatch] extends [never]
   ? InferSchema<TResponseSchema, SchemaSideFor<TRole>>
-  : ResponseSchemaIsIncompatibleWithCodec<TMismatch & string>;
+  : ShownError<ResponseSchemaIsIncompatibleWithCodec<TMismatch & string>>;
 
 export type MimeBodiesCannotBeShared<TMimeTypes extends string> =
   CompileError<`The codecs for "${TMimeTypes}" share no common body shape, so no single value can be encoded by whichever of them is chosen at runtime. Narrow the \`accept\` to a single literal, then supply the body for that one type.`>;
@@ -122,7 +122,7 @@ type WritableBody<TCodecs extends readonly AnyCodec[], TMimeTypes extends string
   IsCompileError<TWritten> extends true
     ? TWritten
     : [SomeMimeBodySatisfies<TCodecs, TMimeTypes, TWritten>] extends [never]
-      ? MimeBodiesCannotBeShared<TMimeTypes>
+      ? ShownError<MimeBodiesCannotBeShared<TMimeTypes>>
       : TWritten;
 
 /**
@@ -174,7 +174,7 @@ export type InferResponse<
     // an error since a the check would distribute over a valid string union, which would pass.
     // Without the check, a widened mime would match every codec, giving the wrong return type.
     [string] extends [TMimeTypes]
-    ? MimeTypesMustBeLiteral
+    ? ShownError<MimeTypesMustBeLiteral>
     : CodecBodiesFor<TCodecs, TMimeTypes, TRole>;
 
 /**

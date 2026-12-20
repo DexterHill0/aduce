@@ -1,3 +1,5 @@
+import type { ShownError } from './compile-error';
+
 /**
  * The intersection of a union's members, by putting each in a parameter position and inferring them
  * back out, as a parameter is contravariant.
@@ -25,7 +27,7 @@ export type Prettify<T> = { [K in keyof T]: T[K] } & {};
 export type OrError<TError, TOk> =
   // Boxed, so a union of errors is tested as one. Distributing would return `TOk` for a `never`
   // member of a union that also has an error.
-  [TError] extends [never] ? TOk : TError;
+  [TError] extends [never] ? TOk : ShownError<TError>;
 
 declare const emptyObjectMarker: unique symbol;
 export type EmptyObject = { [emptyObjectMarker]?: never };

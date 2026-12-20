@@ -1,5 +1,5 @@
 import type { InferSchema, StandardSchemaV1 } from '../standard-schema';
-import type { CompileError } from '../utils/compile-error';
+import type { CompileError, ShownError } from '../utils/compile-error';
 import type { WidenInterfaces } from '../utils/types';
 
 /**
@@ -59,7 +59,7 @@ export type InferQueryType<
       // is able to encode the value.
       [WidenInterfaces<InferSchema<TQuerySchema, 'input'>>] extends [TEncode]
       ? InferSchema<TQuerySchema, 'input'>
-      : QuerySchemaIsIncompatibleWithSerializer
+      : ShownError<QuerySchemaIsIncompatibleWithSerializer>
     : // Otherwise just use the encoder input
       TEncode;
 

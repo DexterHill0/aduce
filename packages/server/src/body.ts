@@ -9,6 +9,7 @@ import type {
   InferSchema,
   RouteProduces,
   RouteResponseSchema,
+  ShownError,
 } from '@aduce/aduce';
 import {
   BODYLESS_STATUS,
@@ -143,7 +144,7 @@ export type HandlerResponse<
    */
   readonly empty: AllowsEmptyResponse<TRoute> extends true
     ? () => EmptyResponse
-    : RouteResponseIsNotEmpty;
+    : ShownError<RouteResponseIsNotEmpty>;
 };
 
 /**

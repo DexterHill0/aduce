@@ -1,4 +1,4 @@
-import type { CompileError } from '../utils/compile-error';
+import type { CompileError, ShownError } from '../utils/compile-error';
 import type { ReverseTuple, WidenInterfaces } from '../utils/types';
 import type { DefaultCodecs } from './builtin/defaults';
 import type {
@@ -146,7 +146,7 @@ type ResolvedCodecBody<
   TRole extends CodecRoles,
   _TResolved = CodecFor<TCodecs, TMimeType>,
 > = [_TResolved] extends [never]
-  ? NoMatchingCodecFoundForMime<TMimeType>
+  ? ShownError<NoMatchingCodecFoundForMime<TMimeType>>
   : CodecTypeFor<_TResolved, TRole>;
 
 /**
@@ -162,7 +162,7 @@ export type CodecBodyFor<
 > =
   // A widened mime matches every codec rather than none, so it is refused before resolution.
   IsWidenedMime<TMimeType> extends true
-    ? MimeTypesMustBeLiteral
+    ? ShownError<MimeTypesMustBeLiteral>
     : ResolvedCodecBody<TCodecs, TMimeType, TRole>;
 
 /**
@@ -209,10 +209,10 @@ export type InferSchemaBody<
   TMimeType extends string,
   _TResolved = CodecFor<TCodecs, TMimeType>,
 > = [_TResolved] extends [never]
-  ? NoMatchingCodecFoundForMime<TMimeType>
+  ? ShownError<NoMatchingCodecFoundForMime<TMimeType>>
   : [WidenInterfaces<TInput>] extends [InferCodecSerialize<_TResolved>]
     ? TInput
-    : BodySchemaIsIncompatibleWithCodec<TMimeType>;
+    : ShownError<BodySchemaIsIncompatibleWithCodec<TMimeType>>;
 
 /**
  * The mimes in `TMimeTypes` that resolve no codec, or `never` when every one of them does.

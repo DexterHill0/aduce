@@ -155,4 +155,4 @@ export type {
 export type { InferSchema, StandardSchemaV1 } from './standard-schema';
 export { shape, voidSchema } from './standard-schema';
 export type { BRAND_SYMBOL, Brand } from './utils/brand';
-export type { CompileError } from './utils/compile-error';
+export type { CompileError, ShownError } from './utils/compile-error';

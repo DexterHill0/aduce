@@ -1,7 +1,7 @@
 import type { GuardedHeaderFields } from '../http/headers';
 import { HttpHeader } from '../http/headers';
 import type { HttpMethods, IsBodylessMethod } from '../http/method';
-import type { CompileError } from '../utils/compile-error';
+import type { CompileError, ShownError } from '../utils/compile-error';
 import type { NoProperties } from '../utils/types';
 
 type UseContentTypeConfigOption =
@@ -16,8 +16,8 @@ type UseProducesConfigOption =
 export const FORBIDDEN_REQUEST_HEADERS = [HttpHeader.ContentType, HttpHeader.Accept] as const;
 
 type ForbiddenRequestHeaders = {
-  readonly [HttpHeader.ContentType]: UseContentTypeConfigOption;
-  readonly [HttpHeader.Accept]: UseProducesConfigOption;
+  readonly [HttpHeader.ContentType]: ShownError<UseContentTypeConfigOption>;
+  readonly [HttpHeader.Accept]: ShownError<UseProducesConfigOption>;
 };
 
 export type CommonHeaders = GuardedHeaderFields<ForbiddenRequestHeaders> & {

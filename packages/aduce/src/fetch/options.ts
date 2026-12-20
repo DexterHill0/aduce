@@ -89,6 +89,10 @@ export type RequestOptions<
     readonly plugins?: readonly FetchPlugin[];
     readonly baseUrl?: string;
     /**
+     * Add a useful name for this request that a logger may print.
+     */
+    readonly label?: string;
+    /**
      * `Content-Type` and `Accept` are refused, as `consumes` and `produces` may declare those.
      * This only applies for literal header keys. Any header keys that are plain widened strings
      * will not get this check, however, they will be ignored, so it is not recommended to set

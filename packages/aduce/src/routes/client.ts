@@ -137,6 +137,10 @@ export type CallOptions<
 > = ClientOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> &
   RequestInitOptions & {
     readonly headers?: RouteHeaders<TRoute>;
+    /**
+     * See `{@link RequestOptions.label}`.
+     */
+    readonly label?: string;
   };
 
 /**
@@ -152,6 +156,7 @@ export type RouteErrorDetails<TRoute extends AnyRoute> = TRoute extends Passthro
  */
 type ErasedOptions = {
   readonly capture?: CaptureOption;
+  readonly label?: string;
   readonly body?: unknown;
   readonly query?: AnyQuery;
   readonly params?: Record<string, string>;
@@ -244,15 +249,23 @@ export type Client<
   >;
 };
 
+/**
+ * `routeName` is not a request option, as a caller using `fetch` directly has no client to take a
+ * name from.
+ */
+type NamedRequestOptions = RequestOptions & { readonly routeName: string };
+
 const toCallOptions = (
   config: AnyClientConfig,
   route: AnyRoute,
+  routeName: string,
   options: ErasedOptions,
-): RequestOptions =>
+): NamedRequestOptions =>
   ({
     ...config,
     ...options,
     method: route.method,
+    routeName,
     ...(route.passthrough
       ? { passthrough: true }
       : {
@@ -267,13 +280,14 @@ const toCallOptions = (
           ...(route.produces ? { produces: route.produces } : {}),
         }),
     // `body` is `unknown` here, as only the call site knows which codec will encode it.
-  }) as RequestOptions;
+  }) as NamedRequestOptions;
 
 const callRoute = (
   config: AnyClientConfig,
   route: AnyRoute,
+  routeName: string,
   options: ErasedOptions,
-): Promise<unknown> => resolveCall(route.path, toCallOptions(config, route, options));
+): Promise<unknown> => resolveCall(route.path, toCallOptions(config, route, routeName, options));
 
 /**
  * The URL a call would be sent to.
@@ -283,8 +297,12 @@ const callRoute = (
  * would be without needing to fetch it. Therefore, this will stay relative if the base URL is
  * not provided, or the base URL is also relative.
  */
-const resolveUrl = (config: AnyClientConfig, route: AnyRoute, options: ErasedOptions): string =>
-  toRequestTarget(urlFor(route.path, toCallOptions(config, route, options)));
+const resolveUrl = (
+  config: AnyClientConfig,
+  route: AnyRoute,
+  routeName: string,
+  options: ErasedOptions,
+): string => toRequestTarget(urlFor(route.path, toCallOptions(config, route, routeName, options)));
 
 /**
  * Creates a client, which is made up of many routes. The client can share common config between
@@ -304,11 +322,11 @@ export const createClient = <
   const client: Record<string, unknown> = {};
 
   for (const [routeName, route] of Object.entries(routes)) {
-    const routeMethod = (options: ErasedOptions) => callRoute(config, route, options);
+    const routeMethod = (options: ErasedOptions) => callRoute(config, route, routeName, options);
 
     client[routeName] = Object.assign(routeMethod, {
       route,
-      url: (options: ErasedOptions) => resolveUrl(config, route, options),
+      url: (options: ErasedOptions) => resolveUrl(config, route, routeName, options),
     });
   }
 

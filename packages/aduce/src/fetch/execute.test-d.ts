@@ -85,3 +85,8 @@ test('offers `capture` only when `passthrough` is off', () => {
   expectTypeOf<OptionsFor<false>>().toHaveProperty('capture');
   expectTypeOf<OptionsFor<true>>().not.toHaveProperty('capture');
 });
+
+test('a direct call may label itself, but not name a route it has no client for', () => {
+  expectTypeOf<OptionsFor<false>>().toHaveProperty('label');
+  expectTypeOf<OptionsFor<false>>().not.toHaveProperty('routeName');
+});

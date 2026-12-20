@@ -43,6 +43,8 @@ type RequestLogState = {
   readonly startTime: number;
 };
 
+const RUNTIME = typeof window === 'undefined' ? 'server' : 'browser';
+
 const stringifyBody = (body: unknown): string | undefined => {
   if (body === undefined || body === null) {
     return undefined;
@@ -230,11 +232,14 @@ export const pinoLogger = (options: PinoLoggerOptions): FetchPlugin => {
         }
 
         const requestId = context.headers.get(requestIdHeader);
-        // A call with no id leaves the field off rather than standing something in for it. One
-        // sentinel would group every such call's lines together, under a key that looks like an
-        // id and matches nothing, and a fresh one would group each call's own lines and match
-        // nothing either.
-        const logger = requestId === null ? options.logger : options.logger.child({ requestId });
+        // Bound to a child rather than written per line, so the response and error lines carry them
+        // without each field builder having to repeat them.
+        const logger = options.logger.child({
+          runtime: RUNTIME,
+          ...(requestId === null ? {} : { requestId }),
+          ...(context.routeName === undefined ? {} : { route: context.routeName }),
+          ...(context.label === undefined ? {} : { label: context.label }),
+        });
 
         timings.set(context.locals, { logger, startTime: globalThis.performance.now() });
         logger.info(

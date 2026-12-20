@@ -1,5 +1,7 @@
 import {
   AduceErrorKind,
+  createClient,
+  defineRoute,
   type FetchEsque,
   fetch,
   HttpHeader,
@@ -110,4 +112,34 @@ test('truncates a body preview', async () => {
 
 test.for([-1, 1.5])('refuses a preview length of %s', (maxPreviewLength) => {
   expect(() => pinoLogger({ logger: pino(), maxPreviewLength })).toThrowError(RangeError);
+});
+
+test('names the route and the call on every line of a client call', async () => {
+  const lines: Record<string, unknown>[] = [];
+  const logger = pino(
+    { base: null, timestamp: false },
+    { write: (line) => lines.push(JSON.parse(line)) },
+  );
+  const client = createClient(
+    {
+      baseUrl: 'https://api.test',
+      plugins: [pinoLogger({ logger })],
+      customFetchImpl: async () => Response.json({}),
+    },
+    { getItem: defineRoute({ method: HttpMethod.Get, path: '/items' }) },
+  );
+
+  await client.getItem({ label: 'item panel' });
+
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toMatchObject({ route: 'getItem', label: 'item panel', runtime: 'server' });
+  expect(lines[1]).toMatchObject({ route: 'getItem', label: 'item panel', runtime: 'server' });
+});
+
+test('leaves the route and label off a direct fetch', async () => {
+  const { lines } = await logged({}, Response.json({}));
+
+  expect(lines[0]).toMatchObject({ runtime: 'server' });
+  expect(lines[0]).not.toHaveProperty('route');
+  expect(lines[0]).not.toHaveProperty('label');
 });

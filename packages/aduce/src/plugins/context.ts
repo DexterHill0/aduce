@@ -15,6 +15,10 @@ export type RequestContext<TBody = BodyInit | null> = {
   readonly method: HttpMethods;
   readonly signal: AbortSignal;
   readonly locals: AnyObject;
+  /**
+   * The route's key on the client that made the call.
+   */
+  readonly routeName?: string;
 } & DistributiveOmit<RequestOptions, 'body' | 'method'>;
 
 export type ResponseContext = {

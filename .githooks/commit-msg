@@ -12,7 +12,7 @@ if [[ -f "$git_dir/MERGE_HEAD" ]]; then
 fi
 
 types='fix|feat|refactor|chore'
-scopes='project|docs|server|codecs|plugins|fetch|react-query'
+scopes='project|docs|server|codecs|plugins|fetch|react-query|logger-pino'
 
 pattern="^($types)!?\\(($scopes)(\\|($scopes))*\\): .+$"
 

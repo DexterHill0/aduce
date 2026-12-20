@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.1](https://github.com/DexterHill0/aduce/compare/server@v0.2.0...server@v0.2.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **fetch|server:** add default to plugin argument ([fa5ae76](https://github.com/DexterHill0/aduce/commit/fa5ae76185720e8b29b75f6669fc45e329dbc381))
+* **fetch:** make typescript show compile error messages ([a3b322c](https://github.com/DexterHill0/aduce/commit/a3b322cc36b50dc1791ec92321d8d8329c513008))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.3.0
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.2.0 to ^0.3.0
+
 ## [0.2.0](https://github.com/DexterHill0/aduce/compare/server@v0.1.0...server@v0.2.0) (2026-12-16)
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/DexterHill0/aduce/compare/aduce@v0.2.0...aduce@v0.3.0) (2026-12-20)
+
+
+### Features
+
+* **fetch|logger-pino:** add labels to request to help identify call location ([b1fb199](https://github.com/DexterHill0/aduce/commit/b1fb199c4541327c90e8abea5e2118d697109df1))
+
+
+### Bug Fixes
+
+* **fetch|server:** add default to plugin argument ([fa5ae76](https://github.com/DexterHill0/aduce/commit/fa5ae76185720e8b29b75f6669fc45e329dbc381))
+* **fetch:** make typescript show compile error messages ([a3b322c](https://github.com/DexterHill0/aduce/commit/a3b322cc36b50dc1791ec92321d8d8329c513008))
+
 ## [0.2.0](https://github.com/DexterHill0/aduce/compare/aduce@v0.1.0...aduce@v0.2.0) (2026-12-16)
 
 

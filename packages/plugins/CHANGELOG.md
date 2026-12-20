@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.1](https://github.com/DexterHill0/aduce/compare/plugins@v0.2.0...plugins@v0.2.1) (2026-12-20)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.3.0
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.2.0 to ^0.3.0
+
 ## [0.2.0](https://github.com/DexterHill0/aduce/compare/plugins@v0.1.0...plugins@v0.2.0) (2026-12-16)
 
 

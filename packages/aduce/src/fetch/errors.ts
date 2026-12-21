@@ -55,8 +55,14 @@ export class AduceError<TDetails = unknown, TStatus extends number = number> ext
     this.kind = options.kind;
     this.details = options.details;
     this.issues = options.issues;
-    this.response = options.response;
-    this.request = options.request;
+
+    // Hidden from enumeration, so if the error is printed, these two fields will be hidden.
+    // They aren't really useful in logs, and may even leak sensitive info like API token or
+    // auth headers.
+    Object.defineProperties(this, {
+      response: { value: options.response, writable: false, enumerable: false },
+      request: { value: options.request, writable: false, enumerable: false },
+    });
   }
 }
 

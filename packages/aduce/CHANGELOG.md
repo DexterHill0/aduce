@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/DexterHill0/aduce/compare/aduce@v0.3.1...aduce@v0.4.0) (2026-12-21)
+
+
+### Features
+
+* **fetch:** allow per-route call selection of `produces` ([d550769](https://github.com/DexterHill0/aduce/commit/d5507695641553c3f397425178591d2aacfbff57))
+
+
+### Bug Fixes
+
+* **fetch:** make request and response non-enumerable on AduceError ([abf5c48](https://github.com/DexterHill0/aduce/commit/abf5c487192705b4c53657f784537369c2c94fc9))
+
 ## [0.3.1](https://github.com/DexterHill0/aduce/compare/aduce@v0.3.0...aduce@v0.3.1) (2026-12-20)
 
 

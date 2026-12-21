@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.3](https://github.com/DexterHill0/aduce/compare/react-query@v0.2.2...react-query@v0.2.3) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.4.0
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.3.1 to ^0.4.0
+
 ## [0.2.2](https://github.com/DexterHill0/aduce/compare/react-query@v0.2.1...react-query@v0.2.2) (2026-12-20)
 
 

@@ -1,7 +1,7 @@
 import type { AnyCodec } from '../codecs/types';
 import type { CapturedStatus, CaptureEnvelope, RequestEnvelope } from '../fetch/execute';
 import { resolveCall } from '../fetch/execute';
-import type { HeadersFor } from '../fetch/negotiation';
+import type { HeadersFor, Produces } from '../fetch/negotiation';
 import type {
   CaptureOption,
   FetchEsque,
@@ -21,7 +21,7 @@ import type {
   ParamsOption,
   Serializers,
 } from '../serializers/types';
-import type { OrError, Prettify } from '../utils/types';
+import type { NoProperties, OrError, Prettify } from '../utils/types';
 import type {
   AnyRoute,
   IsPassthroughRoute,
@@ -119,18 +119,25 @@ export type ClientOptions<
 export type ClientResult<
   TRoute extends AnyRoute,
   TCodecs extends readonly AnyCodec[] = readonly [],
-> = CallResult<
-  IsPassthroughRoute<TRoute>,
-  RouteResponseSchema<TRoute>,
-  TCodecs,
-  RouteProduces<TRoute>[number]
->;
+  TMimeTypes extends string = RouteProduces<TRoute>[number],
+> = CallResult<IsPassthroughRoute<TRoute>, RouteResponseSchema<TRoute>, TCodecs, TMimeTypes>;
+
+/**
+ * The mimes one call may narrow `produces` to, which are the route's own.
+ *
+ * `never` for a passthrough route, which has no content negotiation.
+ */
+type CallProduces<TRoute extends AnyRoute> =
+  IsPassthroughRoute<TRoute> extends true ? never : RouteProduces<TRoute>[number];
 
 /**
  * The options for a single route call.
  */
 export type CallOptions<
   TRoute extends AnyRoute,
+  // A union of the route's mimes rather than a `Produces` tuple, as the option holds any non-empty
+  // selection of them, rather than a constant length tuple.
+  TCallProduces extends string = CallProduces<TRoute>,
   TCodecs extends readonly AnyCodec[] = readonly [],
   TQuerySerializer extends AnyQuerySerializer = DefaultQuerySerializer,
   TParamsSerializer extends AnyParamsSerializer = DefaultParamsSerializer,
@@ -141,7 +148,19 @@ export type CallOptions<
      * See `{@link RequestOptions.label}`.
      */
     readonly label?: string;
-  };
+  } & ([TCallProduces] extends [never]
+    ? NoProperties
+    : {
+        /**
+         * Narrows the route's `produces` to the mimes this one call will take, which is what
+         * `Accept` is sent as and which codec decodes the reply. Omitted, the route's own list
+         * applies.
+         *
+         * Use it where one route serves several representations and the caller picks at runtime,
+         * such as a download route offering multiple formats.
+         */
+        readonly produces?: readonly [TCallProduces, ...TCallProduces[]];
+      });
 
 /**
  * Returns the type that `{@link AduceError.details}` will contain.
@@ -160,6 +179,7 @@ type ErasedOptions = {
   readonly body?: unknown;
   readonly query?: AnyQuery;
   readonly params?: Record<string, string>;
+  readonly produces?: Produces;
 };
 
 /**
@@ -182,22 +202,25 @@ export type RouteMethod<
    * type a hook's options and data, and flipping the order retypes every one of them to the
    * capture envelope without erroring here.
    */
-  <const TCapture extends CaptureOption>(
-    options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> & {
+  <
+    const TCapture extends CaptureOption,
+    const TProduces extends CallProduces<TRoute> = CallProduces<TRoute>,
+  >(
+    options: CallOptions<TRoute, TProduces, TCodecs, TQuerySerializer, TParamsSerializer> & {
       readonly capture: TCapture;
     },
   ): Promise<
     CaptureEnvelope<
-      ClientResult<TRoute, TCodecs>,
+      ClientResult<TRoute, TCodecs, TProduces>,
       RouteErrorDetails<TRoute>,
       CapturedStatus<TCapture>
     >
   >;
-  (
-    options: CallOptions<TRoute, TCodecs, TQuerySerializer, TParamsSerializer> & {
+  <const TProduces extends CallProduces<TRoute> = CallProduces<TRoute>>(
+    options: CallOptions<TRoute, TProduces, TCodecs, TQuerySerializer, TParamsSerializer> & {
       readonly capture?: undefined;
     },
-  ): Promise<RequestEnvelope<ClientResult<TRoute, TCodecs>>>;
+  ): Promise<RequestEnvelope<ClientResult<TRoute, TCodecs, TProduces>>>;
 } & {
   /**
    * The definition this method was bound to, so a caller holding only the method can still read
@@ -255,6 +278,27 @@ export type Client<
  */
 type NamedRequestOptions = RequestOptions & { readonly routeName: string };
 
+/**
+ * What a schema route negotiates with, which the call may narrow.
+ */
+const negotiationFor = (route: SchemaRoute, options: ErasedOptions) => {
+  // A call's own `produces` wins, as it names which of the route's representations this one call
+  // takes.
+  const produces = options.produces ?? route.produces;
+
+  return {
+    schemas: {
+      //  Only the schemas this side validates are forwarded, which are the ones describing what it
+      // receives. `body` and `query` describe what the client sends, so they only type the call. Sending
+      // them wouldn't be bad, just unnecessary.
+      response: route.schemas?.response,
+      error: route.schemas?.error,
+    },
+    ...(route.consumes ? { consumes: route.consumes } : {}),
+    ...(produces ? { produces } : {}),
+  };
+};
+
 const toCallOptions = (
   config: AnyClientConfig,
   route: AnyRoute,
@@ -266,19 +310,7 @@ const toCallOptions = (
     ...options,
     method: route.method,
     routeName,
-    ...(route.passthrough
-      ? { passthrough: true }
-      : {
-          // Only the schemas this side validates are forwarded, which are the ones describing what
-          // it receives. `body` and `query` describe what the client sends, so they only type the
-          // call. Sending them wouldn't be bad, just unnecessary.
-          schemas: {
-            response: route.schemas?.response,
-            error: route.schemas?.error,
-          },
-          ...(route.consumes ? { consumes: route.consumes } : {}),
-          ...(route.produces ? { produces: route.produces } : {}),
-        }),
+    ...(route.passthrough ? { passthrough: true } : negotiationFor(route, options)),
     // `body` is `unknown` here, as only the call site knows which codec will encode it.
   }) as NamedRequestOptions;
 

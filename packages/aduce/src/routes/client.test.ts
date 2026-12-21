@@ -28,6 +28,11 @@ const routes = {
     path: '/items/:id',
     schemas: { response: z.object({ id: z.string() }) },
   }),
+  export: defineRoute({
+    method: HttpMethod.Get,
+    path: '/items/export',
+    produces: [ContentType.Csv, ContentType.Json],
+  }),
 };
 
 const clientFor = (response: Response) => {
@@ -62,6 +67,37 @@ test('decodes a route by its own `produces` and schema', async () => {
   await expect(
     clientFor(Response.json({ id: '1' })).client.getItem({ params: { id: '1' } }),
   ).resolves.toMatchObject({ data: { id: '1' } });
+});
+
+test('asks for only the representation a call narrows `produces` to', async () => {
+  const csv = new Response('a,b', { headers: { [HttpHeader.ContentType]: ContentType.Csv } });
+  const { client, customFetchImpl } = clientFor(csv);
+
+  await expect(client.export({ produces: [ContentType.Csv] })).resolves.toMatchObject({
+    data: 'a,b',
+  });
+
+  const request = new Request(...(customFetchImpl.mock.lastCall ?? ['']));
+
+  expect(request.headers.get(HttpHeader.Accept)).toBe(ContentType.Csv);
+});
+
+test('asks for every representation the route declares when a call narrows none', async () => {
+  const { client, customFetchImpl } = clientFor(Response.json({ id: '1' }));
+
+  await client.export({});
+
+  const request = new Request(...(customFetchImpl.mock.lastCall ?? ['']));
+
+  expect(request.headers.get(HttpHeader.Accept)).toBe(`${ContentType.Csv}, ${ContentType.Json}`);
+});
+
+test('refuses a representation outside the ones a call narrowed to', async () => {
+  const { client } = clientFor(Response.json({ id: '1' }));
+
+  await expect(client.export({ produces: [ContentType.Csv] })).rejects.toMatchObject({
+    message: expect.stringContaining(ContentType.Json),
+  });
 });
 
 test('resolves a route URL without calling it', () => {

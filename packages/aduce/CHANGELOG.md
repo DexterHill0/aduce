@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/DexterHill0/aduce/compare/aduce@v0.4.0...aduce@v0.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **fetch:** remove symbol from compile error ([819f9f7](https://github.com/DexterHill0/aduce/commit/819f9f7ef58ef023a943257c2cf608c1e669b5fb))
+
 ## [0.4.0](https://github.com/DexterHill0/aduce/compare/aduce@v0.3.1...aduce@v0.4.0) (2026-12-21)
 
 

@@ -1,8 +1,8 @@
 {
-  "packages/aduce": "0.4.0",
-  "packages/codecs": "0.2.3",
-  "packages/logger-pino": "0.3.2",
-  "packages/plugins": "0.2.3",
-  "packages/react-query": "0.2.3",
-  "packages/server": "0.2.3"
+  "packages/aduce": "0.4.1",
+  "packages/codecs": "0.2.4",
+  "packages/logger-pino": "0.3.3",
+  "packages/plugins": "0.2.4",
+  "packages/react-query": "0.2.4",
+  "packages/server": "0.2.4"
 }

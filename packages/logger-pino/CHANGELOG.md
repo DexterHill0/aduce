@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.3](https://github.com/DexterHill0/aduce/compare/logger-pino@v0.3.2...logger-pino@v0.3.3) (2026-12-21)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.4.1
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.4.0 to ^0.4.1
+
 ## [0.3.2](https://github.com/DexterHill0/aduce/compare/logger-pino@v0.3.1...logger-pino@v0.3.2) (2026-12-21)
 
 

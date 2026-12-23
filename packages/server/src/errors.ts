@@ -1,6 +1,6 @@
 import type { HttpStatuses, StandardSchemaV1 } from '@aduce/aduce';
 import { AduceError, HttpStatus, STATUS_TEXT } from '@aduce/aduce';
-import type { NoProperties } from '@/utils/types';
+import type { NoProperties } from '@aduce/aduce/internal';
 
 export const RouteErrorKind = {
   Route: 'route',

@@ -6,7 +6,7 @@
     "ignoreDeprecations": "6.0",
     "paths": {
       "@aduce/aduce": ["../aduce/src/index.ts"],
-      "@/*": ["../aduce/src/*"]
+      "@aduce/aduce/internal": ["../aduce/src/internal.ts"]
     },
     "types": ["node"]
   },

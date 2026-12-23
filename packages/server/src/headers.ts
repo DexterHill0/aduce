@@ -1,6 +1,6 @@
 import type { CompileError, HeaderGuards } from '@aduce/aduce';
 import { HttpHeader } from '@aduce/aduce';
-import type { OrError } from '@/utils/types';
+import type { OrError } from '@aduce/aduce/internal';
 
 type GuardsForName<TGuards extends HeaderGuards, TName extends string> = TName extends string
   ? // Lowercased, so every casing of a guarded name matches.

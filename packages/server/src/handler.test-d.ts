@@ -1,10 +1,10 @@
-import { ContentType, defineRoute, HttpHeader, HttpMethod } from '@aduce/aduce';
-import { expectTypeOf, test } from 'vitest';
-import { z } from 'zod';
+import { ContentType, defineRoute, HttpHeader, HttpMethod, type ShownError } from '@aduce/aduce';
 import type {
   BodySchemaIsIncompatibleWithCodec,
   ResponseSchemaIsIncompatibleWithCodec,
-} from '@/codecs/resolve';
+} from '@aduce/aduce/internal';
+import { expectTypeOf, test } from 'vitest';
+import { z } from 'zod';
 import type { HandlerResponse, RouteResponseIsNotEmpty } from './body';
 import type { HandlerArgs, HandlerResult, RouteCodecsRefusal } from './handler';
 import type { EmptyResponse } from './representation';
@@ -40,7 +40,9 @@ test('a handler may not set Content-Type', () => {
 
 test('empty is refused where the response schema needs a body', () => {
   expectTypeOf(response.empty).toEqualTypeOf<() => EmptyResponse>();
-  expectTypeOf<HandlerResponse<typeof item>['empty']>().toEqualTypeOf<RouteResponseIsNotEmpty>();
+  expectTypeOf<HandlerResponse<typeof item>['empty']>().toEqualTypeOf<
+    ShownError<RouteResponseIsNotEmpty>
+  >();
   expectTypeOf<EmptyResponse>().not.toExtend<HandlerResult<typeof item>>();
 });
 

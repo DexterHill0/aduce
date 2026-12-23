@@ -13,6 +13,7 @@ export {
   getMimeType,
 } from './codecs/match';
 export type {
+  HasWidenedMatcher,
   MimeMatcher,
   MimeMatchersMustBeLiteral,
   MimePattern,

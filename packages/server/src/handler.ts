@@ -21,9 +21,10 @@ import { defaultQuerySerializer, generateRequestId, HttpHeader, mergeHeaders } f
 import type {
   BodySchemaIsIncompatibleWithCodec,
   MimesMismatchingSchema,
+  OrError,
+  Prettify,
   ResponseSchemaIsIncompatibleWithCodec,
-} from '@/codecs/resolve';
-import type { OrError, Prettify } from '@/utils/types';
+} from '@aduce/aduce/internal';
 import { resolveAccept } from './accept';
 import type { AllowsEmptyResponse, HandlerResponse } from './body';
 import { createResponseContext, decodeRequestBody, encodeResponseBody } from './body';

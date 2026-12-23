@@ -44,8 +44,8 @@ export const toNextRoute =
  * The route's methods when it validates, or the compile error explaining why it does not.
  *
  * It is a named export so declaration emit can print it as `import("@aduce/server").RouteHandlerOrError<…>`.
- * Written inline, the conditional loses its alias and emit expands it down to `CompileError`'s symbol,
- * which a consumer's `.d.ts` cannot name.
+ * Written inline, the conditional loses its alias and emit expands it down to `CompileError`, which
+ * is nominal and so can only be printed as a reference a consumer's `.d.ts` has to be able to name.
  */
 export type RouteHandlerOrError<
   TRoute extends AnyRoute,

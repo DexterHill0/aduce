@@ -44,6 +44,8 @@ export type AnyObject = Record<string, unknown>;
  */
 export type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
+type Primitive = string | number | boolean | bigint | symbol | null | undefined;
+
 /**
  * Recursively rewrites every object in `T` as a type literal.
  *
@@ -65,9 +67,14 @@ export type Mutable<T> = { -readonly [K in keyof T]: T[K] };
  */
 export type WidenInterfaces<T> = T extends (...args: never[]) => unknown
   ? T
-  : T extends object
-    ? { [K in keyof T]: WidenInterfaces<T[K]> }
-    : T;
+  : // An intersection carrying a primitive, such as `number & { expr: string }`, satisfies
+    // `extends object` yet is still assignable to that primitive. Mapping it walks the primitive's
+    // own members and yields methods such as `toFixed`, which no codec can take.
+    T extends Primitive
+    ? T
+    : T extends object
+      ? { [K in keyof T]: WidenInterfaces<T[K]> }
+      : T;
 
 /**
  * Recurses over a tuple to reverse it.

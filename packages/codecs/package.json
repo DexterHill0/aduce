@@ -1,6 +1,6 @@
 {
   "name": "@aduce/codecs",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -30,7 +30,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
-    "@aduce/aduce": "^0.4.1"
+    "@aduce/aduce": "^0.4.2"
   },
   "devDependencies": {
     "@aduce/aduce": "link:../aduce"

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.2](https://github.com/DexterHill0/aduce/compare/aduce@v0.4.1...aduce@v0.4.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **fetch:** prevent compile errors from being assigned ([5075e39](https://github.com/DexterHill0/aduce/commit/5075e391b4e64b43a94339db3a5e5afbbc1f5572))
+* **fetch:** primitive intersections incorrectly rejected from codecs ([5888927](https://github.com/DexterHill0/aduce/commit/5888927746900ca093b975509653113d56759b33))
+* **project:** add internal export for sibling packages ([1d9ed58](https://github.com/DexterHill0/aduce/commit/1d9ed58910e4c63310d1ea6e306d94a2a8ac46b7))
+
 ## [0.4.1](https://github.com/DexterHill0/aduce/compare/aduce@v0.4.0...aduce@v0.4.1) (2026-12-21)
 
 

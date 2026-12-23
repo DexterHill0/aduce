@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.4](https://github.com/DexterHill0/aduce/compare/logger-pino@v0.3.3...logger-pino@v0.3.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **project:** add internal export for sibling packages ([1d9ed58](https://github.com/DexterHill0/aduce/commit/1d9ed58910e4c63310d1ea6e306d94a2a8ac46b7))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.4.2
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.4.1 to ^0.4.2
+
 ## [0.3.3](https://github.com/DexterHill0/aduce/compare/logger-pino@v0.3.2...logger-pino@v0.3.3) (2026-12-21)
 
 

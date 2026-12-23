@@ -8,6 +8,7 @@ import { ContentType } from '../http/content-type';
 import { HttpMethod } from '../http/method';
 import { HttpStatus } from '../http/status';
 import type { InferPathParamRecord } from '../serializers/types';
+import type { ShownError } from '../utils/compile-error';
 import { createClient } from './client';
 import { defineRoute, type RouteBodyNotAllowedForMethod } from './define';
 
@@ -25,7 +26,7 @@ const client = createClient(
 test('a bodyless method refuses a body schema', () => {
   expectTypeOf(
     defineRoute({ method: HttpMethod.Get, path: '/', schemas: { body: z.string() } }),
-  ).toEqualTypeOf<RouteBodyNotAllowedForMethod<typeof HttpMethod.Get>>();
+  ).toEqualTypeOf<ShownError<RouteBodyNotAllowedForMethod<typeof HttpMethod.Get>>>();
 });
 
 test('path params drop an extension and take a catch-all as an array', () => {

@@ -1,13 +1,24 @@
-export type CompileError<T> = { readonly 'aduce:error': T };
+/**
+ * Declared as an `interface`, because that is the only thing preventing it from having an implicit
+ * index signature. A `type` literal has one, so a consumer annotating the value with anything
+ * indexed, such as `{ [key: string]: unknown }`, accidentally absorbs the error and nothing isreported.
+ */
+export interface CompileError<T> {
+  readonly 'aduce:error': T;
+}
 
 export type IsCompileError<T> = [T] extends [CompileError<unknown>] ? true : false;
 
 /**
- * A `CompileError` will have an alias, for example `RouteResponseIsNotEmpty`, and TypeScript prefers
- * to print aliases and hide the inner properties. For a compile error, this isn't helpful as you
- * don't see the actual error message.
- *
- * This type wraps compile errors where they're emited and does a map over them. Since a mapped type
- * has no alias, typescript prints the inner fields and therefore you can see the actual message.
+ * A compile error printed structurally rather than by its alias, such as `RouteResponseIsNotEmpty`,
+ * so the message itself reaches the diagnostic. Applied wherever an error reaches a type a consumer
+ * meets.
  */
-export type ShownError<TError> = { readonly [TKey in keyof TError]: TError[TKey] } & {};
+export type ShownError<TError> = TError extends unknown
+  ? // Distributive, so the result carries no alias of its own. A non-distributive intersection
+    // prints as `ShownError<...>` and hides the message again.
+    //
+    // The map alone produces a type literal, which regains the index signature `CompileError`
+    // exists to deny, so the error is intersected back in.
+    { readonly [TKey in keyof TError]: TError[TKey] } & CompileError<unknown>
+  : never;

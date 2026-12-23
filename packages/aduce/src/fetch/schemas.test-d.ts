@@ -9,6 +9,7 @@ import type {
 } from '../codecs/resolve';
 import type { ContentType } from '../http/content-type';
 import type { StandardSchemaV1 } from '../standard-schema';
+import type { ShownError } from '../utils/compile-error';
 import type { InferCallBody, InferResponse, MimeBodiesCannotBeShared } from './schemas';
 
 const blobMime = 'application/x-blob';
@@ -37,7 +38,7 @@ test('several mimes union when read, and refuse to be written as one body', () =
     JsonValue | Blob
   >();
   expectTypeOf<InferResponse<undefined, 'serialize', Codecs, Both>>().toEqualTypeOf<
-    MimeBodiesCannotBeShared<Both>
+    ShownError<MimeBodiesCannotBeShared<Both>>
   >();
 });
 
@@ -52,15 +53,15 @@ test('a body schema types the call by its input, as that is what goes on the wir
 
 test('refuses a schema a produced codec cannot carry', () => {
   expectTypeOf<InferResponse<StandardSchemaV1<Blob>, 'deserialize', [], Json>>().toEqualTypeOf<
-    ResponseSchemaIsIncompatibleWithCodec<Json>
+    ShownError<ResponseSchemaIsIncompatibleWithCodec<Json>>
   >();
 });
 
 test('refuses a mime no codec declares, and a widened one', () => {
   expectTypeOf<InferResponse<undefined, 'deserialize', [], typeof noCodec>>().toEqualTypeOf<
-    NoMatchingCodecFoundForMime<typeof noCodec>
+    ShownError<NoMatchingCodecFoundForMime<typeof noCodec>>
   >();
-  expectTypeOf<
-    InferResponse<undefined, 'deserialize', [], string>
-  >().toEqualTypeOf<MimeTypesMustBeLiteral>();
+  expectTypeOf<InferResponse<undefined, 'deserialize', [], string>>().toEqualTypeOf<
+    ShownError<MimeTypesMustBeLiteral>
+  >();
 });

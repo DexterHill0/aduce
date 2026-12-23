@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.5](https://github.com/DexterHill0/aduce/compare/codecs@v0.2.4...codecs@v0.2.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* **project:** add internal export for sibling packages ([1d9ed58](https://github.com/DexterHill0/aduce/commit/1d9ed58910e4c63310d1ea6e306d94a2a8ac46b7))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @aduce/aduce bumped from link:../aduce to 0.4.2
+  * peerDependencies
+    * @aduce/aduce bumped from ^0.4.1 to ^0.4.2
+
 ## [0.2.4](https://github.com/DexterHill0/aduce/compare/codecs@v0.2.3...codecs@v0.2.4) (2026-12-21)
 
 
